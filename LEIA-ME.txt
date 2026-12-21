@@ -1,0 +1,17 @@
+EL PATRÓN — CADASTRO V0.1
+
+1. Instale Python 3.11 ou superior.
+2. Abra o terminal na pasta do projeto.
+3. Execute: pip install -r requirements.txt
+4. Execute: streamlit run app.py
+
+O arquivo cadastro.db será criado na mesma pasta.
+Faça cópias de segurança antes de testar alterações importantes.
+
+IMPORTANTE:
+- Grupo 030 usa faixa inicial provisória 30000: confirmar antes da importação.
+- As faixas atuais de OPEX (14000) e PI (180000) foram preservadas.
+- Não há importação de Excel nesta versão.
+- Não publique esta versão com dados reais em Streamlit Community Cloud.
+- SQLite local não serve como banco persistente compartilhado no Streamlit Cloud.
+- O sistema ainda não possui login, auditoria nem inspeção de entrada.
