@@ -83,6 +83,18 @@ def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
         .execute()
     )
 
+    def listar_centros_custo():
+    cliente = conectar_supabase()
+
+    resposta = (
+        cliente.table("centros_custo")
+        .select("id, codigo, descricao, ativo")
+        .order("codigo")
+        .execute()
+    )
+
+    return resposta.data or []
+
     if not resposta.data:
         raise ValueError("Material não encontrado ou alteração não autorizada.")
 
