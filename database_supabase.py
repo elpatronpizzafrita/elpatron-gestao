@@ -112,6 +112,30 @@ def cadastrar_centro_custo(descricao):
     ).execute()
 
     if not resposta.data:
+
+        def atualizar_centro_custo(codigo, descricao, ativo):
+    descricao = descricao.strip()
+
+    if not descricao:
+        raise ValueError("A descrição é obrigatória.")
+
+    cliente = conectar_supabase()
+
+    resposta = (
+        cliente.table("centros_custo")
+        .update({
+            "descricao": descricao,
+            "ativo": bool(ativo)
+        })
+        .eq("codigo", str(codigo))
+        .select("codigo")
+        .execute()
+    )
+
+    if not resposta.data:
+        raise ValueError(
+            "Centro de custo não encontrado ou alteração não autorizada."
+        )
         raise RuntimeError("O cadastro não retornou um código.")
 
     return str(resposta.data)
