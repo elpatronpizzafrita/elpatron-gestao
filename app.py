@@ -20,8 +20,9 @@ if st.session_state.sessao_supabase is None:
             sessao = autenticar(email, senha)
             st.session_state.sessao_supabase = sessao
             st.rerun()
-        except Exception:
-            st.error("Não foi possível entrar. Verifique suas credenciais.")
+        except Exception as erro:
+    st.error("Falha na autenticação. Consulte os logs do aplicativo.")
+    print(f"Erro de autenticação: {type(erro).__name__}: {erro}", flush=True)
 
     st.stop()
 initialize()
