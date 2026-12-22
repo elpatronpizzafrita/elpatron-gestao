@@ -1,6 +1,6 @@
 import streamlit as st
 from auth import autenticar
-from database_supabase import listar_materiais_teste, cadastrar_material_teste
+from database_supabase import listar_materiais_teste, cadastrar_material_teste, atualizar_material
 import pandas as pd
 from database import GROUPS, initialize, create_item, list_items, update_item
 
