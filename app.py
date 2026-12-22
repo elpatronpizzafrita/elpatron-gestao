@@ -105,3 +105,52 @@ with abas[2]:
             except ValueError as erro:
                 st.error(str(erro))
 
+with abas[3]:
+    st.subheader("Centros de custo")
+
+    with st.form("novo_centro_custo", clear_on_submit=True):
+        descricao_cc = st.text_input(
+            "Descrição do centro de custo",
+            placeholder="Ex.: Cozinha"
+        )
+
+        salvar_cc = st.form_submit_button(
+            "Cadastrar centro de custo",
+            type="primary"
+        )
+
+    if salvar_cc:
+        try:
+            codigo_cc = cadastrar_centro_custo(descricao_cc)
+            st.success(
+                f"Centro de custo cadastrado! Código: {codigo_cc}"
+            )
+        except Exception as erro:
+            st.error(f"Erro ao cadastrar: {erro}")
+
+    st.divider()
+    st.subheader("Centros de custo cadastrados")
+
+    try:
+        centros = listar_centros_custo()
+
+        if centros:
+            tabela_cc = pd.DataFrame(centros)
+
+            tabela_cc = tabela_cc.rename(columns={
+                "codigo": "Código",
+                "descricao": "Descrição",
+                "ativo": "Ativo"
+            })
+
+            st.dataframe(
+                tabela_cc[["Código", "Descrição", "Ativo"]],
+                hide_index=True,
+                use_container_width=True
+            )
+        else:
+            st.info("Nenhum centro de custo cadastrado.")
+
+    except Exception as erro:
+        st.error(f"Erro ao consultar centros de custo: {erro}")
+
