@@ -6,6 +6,7 @@ from database_supabase import (
     atualizar_material,
     listar_centros_custo,
     cadastrar_centro_custo,
+    atualizar_centro_custo,
 )
 import pandas as pd
 from config import GROUPS
@@ -154,3 +155,52 @@ with abas[3]:
     except Exception as erro:
         st.error(f"Erro ao consultar centros de custo: {erro}")
 
+    st.divider()
+    st.subheader("Editar / Inativar centro de custo")
+
+    try:
+        centros_edicao = listar_centros_custo()
+
+        if centros_edicao:
+            por_codigo_cc = {
+                item["codigo"]: item
+                for item in centros_edicao
+            }
+
+            codigo_cc_edicao = st.selectbox(
+                "Selecione o centro de custo",
+                list(por_codigo_cc),
+                format_func=lambda k: (
+                    f"{k} — {por_codigo_cc[k]['descricao']}"
+                )
+            )
+
+            item_cc = por_codigo_cc[codigo_cc_edicao]
+
+            with st.form(f"editar_cc_{codigo_cc_edicao}"):
+                descricao_edicao = st.text_input(
+                    "Descrição",
+                    value=item_cc["descricao"]
+                )
+
+                ativo_edicao = st.checkbox(
+                    "Centro de custo ativo",
+                    value=bool(item_cc["ativo"])
+                )
+
+                salvar_edicao = st.form_submit_button(
+                    "Salvar alterações",
+                    type="primary"
+                )
+
+            if salvar_edicao:
+                atualizar_centro_custo(
+                    codigo_cc_edicao,
+                    descricao_edicao,
+                    ativo_edicao
+                )
+                st.success("Centro de custo atualizado.")
+                st.rerun()
+
+    except Exception as erro:
+        st.error(f"Erro ao editar centro de custo: {erro}")
