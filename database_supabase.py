@@ -1,3 +1,4 @@
+from database import GROUPS
 import streamlit as st
 from supabase import create_client
 
@@ -23,3 +24,43 @@ def listar_materiais_teste():
         .execute()
     )
     return resposta.data
+
+def cadastrar_material_teste(grupo, descricao, unidade, centro_custo=""):
+    if grupo not in GROUPS:
+        raise ValueError("Grupo inválido.")
+
+    descricao = descricao.strip()
+    unidade = unidade.strip()
+
+    if not descricao or not unidade:
+        raise ValueError("Descrição e unidade são obrigatórias.")
+
+    cliente = conectar_supabase()
+
+    inicio = GROUPS[grupo][1]
+
+    resposta = (
+        cliente.table("materiais")
+        .select("codigo")
+        .eq("grupo", grupo)
+        .execute()
+    )
+
+    codigos = [
+        int(item["codigo"])
+        for item in resposta.data
+        if item["codigo"].isdigit()
+    ]
+
+    proximo = max([inicio - 1] + codigos) + 1
+
+    cliente.table("materiais").insert({
+        "codigo": str(proximo),
+        "grupo": grupo,
+        "descricao": descricao,
+        "unidade": unidade,
+        "centro_custo": centro_custo.strip(),
+        "ativo": True
+    }).execute()
+
+    return str(proximo)
