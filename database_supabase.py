@@ -113,7 +113,7 @@ def cadastrar_centro_custo(descricao):
 
     if not resposta.data:
 
-        def atualizar_centro_custo(codigo, descricao, ativo):
+def atualizar_centro_custo(codigo, descricao, ativo):
     descricao = descricao.strip()
 
     if not descricao:
