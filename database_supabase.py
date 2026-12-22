@@ -16,14 +16,22 @@ def conectar_supabase():
     cliente.postgrest.auth(sessao.access_token)
     return cliente
 
+
 def listar_materiais_teste():
     cliente = conectar_supabase()
     resposta = (
         cliente.table("materiais")
-        .select("codigo, grupo, descricao, unidade, ativo")
+        .select("codigo, grupo, descricao, unidade, centro_custo, ativo")
         .execute()
     )
-    return resposta.data
+
+    itens = resposta.data
+
+    for item in itens:
+        item["categoria"] = GROUPS[item["grupo"]][0]
+
+    return sorted(itens, key=lambda x: (x["grupo"], int(x["codigo"])))
+
 
 def cadastrar_material_teste(grupo, descricao, unidade, centro_custo=""):
     if grupo not in GROUPS:
