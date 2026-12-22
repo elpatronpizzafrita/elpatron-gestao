@@ -85,7 +85,7 @@ with abas[1]:
         st.info('Nenhum item encontrado.')
 
 with abas[2]:
-    itens = list_items()
+    itens = listar_materiais_teste()
     if not itens:
         st.info('Cadastre um item primeiro.')
     else:
