@@ -50,7 +50,20 @@ with abas[0]:
         grupo = st.selectbox('Grupo', list(GROUPS), format_func=lambda k: nomes[k])
         descricao = st.text_input('Descrição do item')
         unidade = st.selectbox('Unidade', ['kg', 'g', 'L', 'mL', 'un', 'cx', 'pct', 'm', 'm²', 'serviço', 'mês'])
-        centro = st.text_input('Centro de custo (opcional)', placeholder='Ex.: Cozinha')
+        centros = listar_centros_custo()
+centros_ativos = [c for c in centros if c["ativo"]]
+
+opcoes_centros = {"": "Não definido"}
+opcoes_centros.update({
+    c["descricao"]: f'{c["codigo"]} — {c["descricao"]}'
+    for c in centros_ativos
+})
+
+centro = st.selectbox(
+    "Centro de custo",
+    options=list(opcoes_centros.keys()),
+    format_func=lambda x: opcoes_centros[x]
+)
         enviar = st.form_submit_button('Salvar e gerar código', type='primary')
     if enviar:
         try:
