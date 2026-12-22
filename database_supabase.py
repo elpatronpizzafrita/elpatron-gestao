@@ -14,3 +14,12 @@ def conectar_supabase():
 
     cliente.postgrest.auth(sessao.access_token)
     return cliente
+
+def listar_materiais_teste():
+    cliente = conectar_supabase()
+    resposta = (
+        cliente.table("materiais")
+        .select("codigo, grupo, descricao, unidade, ativo")
+        .execute()
+    )
+    return resposta.data
