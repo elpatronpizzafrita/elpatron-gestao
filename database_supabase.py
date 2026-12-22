@@ -86,7 +86,7 @@ def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
     if not resposta.data:
         raise ValueError("Material não encontrado ou alteração não autorizada.")
 
-    def listar_centros_custo():
+def listar_centros_custo():
     cliente = conectar_supabase()
 
     resposta = (
