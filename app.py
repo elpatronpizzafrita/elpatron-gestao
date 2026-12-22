@@ -106,5 +106,3 @@ with abas[2]:
             except ValueError as erro:
                 st.error(str(erro))
 
-st.divider()
-st.warning('Protótipo local: não usar como banco compartilhado na nuvem. Antes de produção, adicionar autenticação, backups, trilha de auditoria e banco centralizado.')
