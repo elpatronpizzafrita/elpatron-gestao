@@ -1,8 +1,29 @@
 import streamlit as st
+from auth import autenticar
 import pandas as pd
 from database import GROUPS, initialize, create_item, list_items, update_item
 
 st.set_page_config(page_title='El Patrón | Cadastros', page_icon='📦', layout='wide')
+if "sessao_supabase" not in st.session_state:
+    st.session_state.sessao_supabase = None
+
+if st.session_state.sessao_supabase is None:
+    st.title("🔐 El Patrón — Acesso ao sistema")
+
+    with st.form("login"):
+        email = st.text_input("E-mail")
+        senha = st.text_input("Senha", type="password")
+        entrar = st.form_submit_button("Entrar", type="primary")
+
+    if entrar:
+        try:
+            sessao = autenticar(email, senha)
+            st.session_state.sessao_supabase = sessao
+            st.rerun()
+        except Exception:
+            st.error("Não foi possível entrar. Verifique suas credenciais.")
+
+    st.stop()
 initialize()
 st.title('📦 EL PATRÓN — Cadastro de Materiais e Produtos')
 st.caption('Versão 0.1 · ambiente de testes · dados armazenados localmente em SQLite')
