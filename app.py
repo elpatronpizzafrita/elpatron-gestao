@@ -1,5 +1,6 @@
 import streamlit as st
 from auth import autenticar
+from database_supabase import listar_materiais_teste
 import pandas as pd
 from database import GROUPS, initialize, create_item, list_items, update_item
 
@@ -26,6 +27,14 @@ if st.session_state.sessao_supabase is None:
 
     st.stop()
 initialize()
+with st.expander("🧪 Teste de conexão Supabase"):
+    if st.button("Consultar Supabase"):
+        try:
+            materiais = listar_materiais_teste()
+            st.success(f"Conexão realizada! {len(materiais)} registro(s).")
+            st.dataframe(materiais)
+        except Exception as erro:
+            st.error(f"Falha na consulta: {type(erro).__name__}")
 st.title('📦 EL PATRÓN — Cadastro de Materiais e Produtos')
 st.caption('Versão 0.1 · ambiente de testes · dados armazenados localmente em SQLite')
 
