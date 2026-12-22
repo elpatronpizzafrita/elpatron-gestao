@@ -72,3 +72,31 @@ def cadastrar_material_teste(grupo, descricao, unidade, centro_custo=""):
     }).execute()
 
     return str(proximo)
+
+
+def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
+    descricao = descricao.strip()
+    unidade = unidade.strip()
+    centro_custo = (centro_custo or "").strip()
+
+    if not descricao or not unidade:
+        raise ValueError("Descrição e unidade são obrigatórias.")
+
+    cliente = conectar_supabase()
+
+    resposta = (
+        cliente.table("materiais")
+        .update({
+            "descricao": descricao,
+            "unidade": unidade,
+            "centro_custo": centro_custo,
+            "ativo": bool(ativo)
+        })
+        .eq("codigo", str(codigo))
+        .select("codigo")
+        .execute()
+    )
+
+    if not resposta.data:
+        raise ValueError("Material não encontrado ou alteração não autorizada.")
+
