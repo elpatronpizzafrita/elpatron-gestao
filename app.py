@@ -1,6 +1,12 @@
 import streamlit as st
 from auth import autenticar
-from database_supabase import listar_materiais_teste, cadastrar_material_teste, atualizar_material
+from database_supabase import (
+    listar_materiais_teste,
+    cadastrar_material_teste,
+    atualizar_material,
+    listar_centros_custo,
+    cadastrar_centro_custo,
+)
 import pandas as pd
 from config import GROUPS
 
@@ -30,7 +36,12 @@ if st.session_state.sessao_supabase is None:
 st.title('📦 EL PATRÓN — Cadastro de Materiais e Produtos')
 st.caption("Versão 0.2 · ambiente de testes · banco de dados PostgreSQL (Supabase)")
 
-abas = st.tabs(['Novo cadastro', 'Consultar', 'Editar / Inativar'])
+abas = st.tabs([
+    'Novo cadastro',
+    'Consultar',
+    'Editar / Inativar',
+    'Centros de custo'
+])
 nomes = {k: f'{k} — {v[0]}' for k, v in GROUPS.items()}
 
 with abas[0]:
