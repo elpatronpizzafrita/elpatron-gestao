@@ -2,7 +2,7 @@ import streamlit as st
 from auth import autenticar
 from database_supabase import listar_materiais_teste, cadastrar_material_teste, atualizar_material
 import pandas as pd
-from database import GROUPS, initialize, create_item, list_items, update_item
+from database import GROUPS
 
 st.set_page_config(page_title='El Patrón | Cadastros', page_icon='📦', layout='wide')
 if "sessao_supabase" not in st.session_state:
@@ -26,7 +26,6 @@ if st.session_state.sessao_supabase is None:
             print(f"Erro de autenticação: {type(erro).__name__}: {erro}", flush=True)
 
     st.stop()
-initialize()
 with st.expander("🧪 Teste de conexão Supabase"):
     if st.button("Cadastrar material de teste"):
         try:
