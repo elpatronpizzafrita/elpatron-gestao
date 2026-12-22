@@ -1,4 +1,4 @@
-from database import GROUPS
+from config import GROUPS
 import streamlit as st
 from supabase import create_client
 
