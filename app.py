@@ -2,7 +2,7 @@ import streamlit as st
 from auth import autenticar
 from database_supabase import listar_materiais_teste, cadastrar_material_teste, atualizar_material
 import pandas as pd
-from database import GROUPS
+from config import GROUPS
 
 st.set_page_config(page_title='El Patrón | Cadastros', page_icon='📦', layout='wide')
 if "sessao_supabase" not in st.session_state:
