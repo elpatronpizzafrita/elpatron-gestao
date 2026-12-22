@@ -65,7 +65,7 @@ with abas[1]:
     filtro = st.selectbox('Filtrar grupo', ['Todos', *GROUPS], format_func=lambda k: 'Todos' if k == 'Todos' else nomes[k])
     inativos = st.checkbox('Incluir inativos', value=False)
     dados = listar_materiais_teste()
-dados = [
+    dados = [
     item for item in dados
     if (filtro == 'Todos' or item['grupo'] == filtro)
     and (inativos or item['ativo'])
