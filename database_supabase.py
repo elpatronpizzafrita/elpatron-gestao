@@ -44,35 +44,21 @@ def cadastrar_material_teste(grupo, descricao, unidade, centro_custo=""):
         raise ValueError("Descrição e unidade são obrigatórias.")
 
     cliente = conectar_supabase()
+    
+    resposta = cliente.rpc(
+        "cadastrar_material",
+        {
+            "p_grupo": grupo,
+            "p_descricao": descricao,
+            "p_unidade": unidade,
+            "p_centro_custo": centro_custo.strip()
+        }
+    ).execute()
 
-    inicio = GROUPS[grupo][1]
+    if resposta.data is None:
+        raise RuntimeError("O cadastro não retornou um código.")
 
-    resposta = (
-        cliente.table("materiais")
-        .select("codigo")
-        .eq("grupo", grupo)
-        .execute()
-    )
-
-    codigos = [
-        int(item["codigo"])
-        for item in resposta.data
-        if item["codigo"].isdigit()
-    ]
-
-    proximo = max([inicio - 1] + codigos) + 1
-
-    cliente.table("materiais").insert({
-        "codigo": str(proximo),
-        "grupo": grupo,
-        "descricao": descricao,
-        "unidade": unidade,
-        "centro_custo": centro_custo.strip(),
-        "ativo": True
-    }).execute()
-
-    return str(proximo)
-
+    return str(resposta.data)
 
 def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
     descricao = descricao.strip()
