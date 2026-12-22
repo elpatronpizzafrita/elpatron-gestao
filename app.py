@@ -102,7 +102,7 @@ with abas[2]:
             salvar = st.form_submit_button('Salvar alterações', type='primary')
         if salvar:
             try:
-                update_item(codigo, descricao, unidade, centro, ativo)
+                atualizar_material(codigo, descricao, unidade, centro, ativo)
                 st.success('Alterações salvas. Atualize a consulta para conferir.')
             except ValueError as erro:
                 st.error(str(erro))
