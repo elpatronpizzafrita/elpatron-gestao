@@ -55,7 +55,7 @@ with abas[0]:
         enviar = st.form_submit_button('Salvar e gerar código', type='primary')
     if enviar:
         try:
-            codigo = create_item(grupo, descricao, unidade, centro)
+            codigo = cadastrar_material_teste(grupo, descricao, unidade, centro)
             st.success(f'Item cadastrado. Código gerado: {codigo}')
         except ValueError as erro:
             st.error(str(erro))
