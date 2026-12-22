@@ -111,7 +111,7 @@ def cadastrar_centro_custo(descricao):
         {"p_descricao": descricao}
     ).execute()
 
-       if not resposta.data:
+    if not resposta.data:
         raise RuntimeError("O cadastro não retornou um código.")
 
     return str(resposta.data)
