@@ -47,27 +47,35 @@ nomes = {k: f'{k} — {v[0]}' for k, v in GROUPS.items()}
 
 with abas[0]:
     with st.form('novo', clear_on_submit=True):
-        grupo = st.selectbox('Grupo', list(GROUPS), format_func=lambda k: nomes[k])
-        descricao = st.text_input('Descrição do item')
-        unidade = st.selectbox('Unidade', ['kg', 'g', 'L', 'mL', 'un', 'cx', 'pct', 'm', 'm²', 'serviço', 'mês'])
+        grupo = st.selectbox(...)
+        descricao = st.text_input(...)
+        unidade = st.selectbox(...)
+
         centros = listar_centros_custo()
-centros_ativos = [c for c in centros if c["ativo"]]
+        centros_ativos = [c for c in centros if c["ativo"]]
 
-opcoes_centros = {"": "Não definido"}
-opcoes_centros.update({
-    c["descricao"]: f'{c["codigo"]} — {c["descricao"]}'
-    for c in centros_ativos
-})
+        opcoes_centros = {"": "Não definido"}
+        opcoes_centros.update({
+            c["descricao"]: f'{c["codigo"]} — {c["descricao"]}'
+            for c in centros_ativos
+        })
 
-centro = st.selectbox(
-    "Centro de custo",
-    options=list(opcoes_centros.keys()),
-    format_func=lambda x: opcoes_centros[x]
-)
-enviar = st.form_submit_button('Salvar e gerar código', type='primary')
-      if enviar:
+        centro = st.selectbox(
+            "Centro de custo",
+            options=list(opcoes_centros.keys()),
+            format_func=lambda x: opcoes_centros[x]
+        )
+
+        enviar = st.form_submit_button(
+            'Salvar e gerar código',
+            type='primary'
+        )
+
+    if enviar:
         try:
-            codigo = cadastrar_material_teste(grupo, descricao, unidade, centro)
+            codigo = cadastrar_material_teste(
+                grupo, descricao, unidade, centro
+            )
             st.success(f'Item cadastrado. Código gerado: {codigo}')
         except ValueError as erro:
             st.error(str(erro))
