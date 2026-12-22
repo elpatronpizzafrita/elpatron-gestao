@@ -64,7 +64,17 @@ with abas[1]:
     pesquisa = st.text_input('Buscar por código ou descrição')
     filtro = st.selectbox('Filtrar grupo', ['Todos', *GROUPS], format_func=lambda k: 'Todos' if k == 'Todos' else nomes[k])
     inativos = st.checkbox('Incluir inativos', value=False)
-    dados = list_items(pesquisa, filtro, inativos)
+    dados = listar_materiais_teste()
+dados = [
+    item for item in dados
+    if (filtro == 'Todos' or item['grupo'] == filtro)
+    and (inativos or item['ativo'])
+    and (
+        not pesquisa.strip()
+        or pesquisa.strip().lower() in item['descricao'].lower()
+        or pesquisa.strip() in item['codigo']
+    )
+]
     if dados:
         st.dataframe(pd.DataFrame(dados).rename(columns={
             'codigo':'Código', 'descricao':'Descrição', 'grupo':'Grupo',
