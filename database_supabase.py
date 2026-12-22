@@ -83,6 +83,9 @@ def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
         .execute()
     )
 
+        if not resposta.data:
+        raise ValueError("Material não encontrado ou alteração não autorizada.")
+
     def listar_centros_custo():
     cliente = conectar_supabase()
 
@@ -95,6 +98,21 @@ def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
 
     return resposta.data or []
 
+def cadastrar_centro_custo(descricao):
+    descricao = descricao.strip()
+
+    if not descricao:
+        raise ValueError("Informe a descrição do centro de custo.")
+
+    cliente = conectar_supabase()
+
+    resposta = cliente.rpc(
+        "cadastrar_centro_custo",
+        {"p_descricao": descricao}
+    ).execute()
+
     if not resposta.data:
-        raise ValueError("Material não encontrado ou alteração não autorizada.")
+        raise RuntimeError("O cadastro não retornou um código.")
+
+    return str(resposta.data)
 
