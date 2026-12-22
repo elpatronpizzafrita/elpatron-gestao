@@ -28,7 +28,7 @@ if st.session_state.sessao_supabase is None:
     st.stop()
 initialize()
 with st.expander("🧪 Teste de conexão Supabase"):
-        if st.button("Cadastrar material de teste"):
+    if st.button("Cadastrar material de teste"):
         try:
             codigo = cadastrar_material_teste(
                 "020",
