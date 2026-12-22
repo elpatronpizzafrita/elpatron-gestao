@@ -26,19 +26,7 @@ if st.session_state.sessao_supabase is None:
             print(f"Erro de autenticação: {type(erro).__name__}: {erro}", flush=True)
 
     st.stop()
-with st.expander("🧪 Teste de conexão Supabase"):
-    if st.button("Cadastrar material de teste"):
-        try:
-            codigo = cadastrar_material_teste(
-                "020",
-                "TESTE CADASTRO PELO STREAMLIT",
-                "kg",
-                "Cozinha"
-            )
-            st.success(f"Material gravado no Supabase. Código: {codigo}")
-        except Exception as erro:
-            st.error(f"Falha no cadastro: {type(erro).__name__}")
-            st.error(f"Falha na consulta: {type(erro).__name__}")
+
 st.title('📦 EL PATRÓN — Cadastro de Materiais e Produtos')
 st.caption("Versão 0.2 · ambiente de testes · banco de dados PostgreSQL (Supabase)")
 
