@@ -65,7 +65,7 @@ centro = st.selectbox(
     format_func=lambda x: opcoes_centros[x]
 )
 enviar = st.form_submit_button('Salvar e gerar código', type='primary')
-     if enviar:
+      if enviar:
         try:
             codigo = cadastrar_material_teste(grupo, descricao, unidade, centro)
             st.success(f'Item cadastrado. Código gerado: {codigo}')
