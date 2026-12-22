@@ -40,7 +40,7 @@ with st.expander("🧪 Teste de conexão Supabase"):
             st.error(f"Falha no cadastro: {type(erro).__name__}")
             st.error(f"Falha na consulta: {type(erro).__name__}")
 st.title('📦 EL PATRÓN — Cadastro de Materiais e Produtos')
-st.caption('Versão 0.1 · ambiente de testes · dados armazenados localmente em SQLite')
+st.caption("Versão 0.2 · ambiente de testes · banco de dados PostgreSQL (Supabase)")
 
 abas = st.tabs(['Novo cadastro', 'Consultar', 'Editar / Inativar'])
 nomes = {k: f'{k} — {v[0]}' for k, v in GROUPS.items()}
