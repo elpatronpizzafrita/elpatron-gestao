@@ -73,7 +73,7 @@ else:
         "O custo será apropriado pela ficha técnica ou movimentação."
     )
 
-        enviar = st.form_submit_button(
+    enviar = st.form_submit_button(
             'Salvar e gerar código',
             type='primary'
         )
