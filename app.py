@@ -74,12 +74,11 @@ with abas[0]:
                     "Centro de custo não aplicável neste cadastro. "
                     "O custo será apropriado pela ficha técnica ou movimentação."
                 )
-
-        enviar = st.form_submit_button(
-                "Salvar e gerar código",
-                type="primary"
+        enviar = st.button(
+                'Salvar e gerar código',
+                type='primary'
         )
-
+        
     if enviar:
         try:
             codigo = cadastrar_material_teste(
