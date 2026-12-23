@@ -61,19 +61,19 @@ with abas[0]:
         })
 
    if grupo == "140":
-    centro = st.selectbox(
+      centro = st.selectbox(
         "Centro de custo",
         options=list(opcoes_centros.keys()),
         format_func=lambda x: opcoes_centros[x]
     )
    else:
-    centro = ""
-    st.caption(
+      centro = ""
+      st.caption(
         "Centro de custo não aplicável neste cadastro. "
         "O custo será apropriado pela ficha técnica ou movimentação."
     )
 
-    enviar = st.form_submit_button(
+       enviar = st.form_submit_button(
             'Salvar e gerar código',
             type='primary'
         )
