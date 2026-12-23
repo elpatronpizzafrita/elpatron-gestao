@@ -46,7 +46,7 @@ abas = st.tabs([
 nomes = {k: f'{k} — {v[0]}' for k, v in GROUPS.items()}
 
 with abas[0]:
-    with st.form('novo', clear_on_submit=True):
+    with st.container():
         grupo = st.selectbox('Grupo', list(GROUPS), format_func=lambda k: nomes[k])
         descricao = st.text_input('Descrição do item')
         unidade = st.selectbox('Unidade', ['kg', 'g', 'L', 'mL', 'un', 'cx', 'pct', 'm', 'm²', 'serviço', 'mês'])
