@@ -60,8 +60,7 @@ with abas[0]:
             for c in centros_ativos
         })
 
-        st.write("Grupo recebido:", repr(grupo))
-        
+                
         if str(grupo).strip() == "140":
                 centro = st.selectbox(
                     "Centro de custo",
