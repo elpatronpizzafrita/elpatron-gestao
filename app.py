@@ -60,7 +60,7 @@ with abas[0]:
             for c in centros_ativos
         })
 
-        if grupo == "140":
+        if str(grupo).strip() == "140":
                 centro = st.selectbox(
                     "Centro de custo",
                     options=list(opcoes_centros.keys()),
