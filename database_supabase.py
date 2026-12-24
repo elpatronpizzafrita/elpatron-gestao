@@ -155,11 +155,6 @@ def listar_categorias_gasto():
         .eq("ativo", True)
         .order("nome")
         .execute()
-    )
-
+    )    
     return resposta.data or []
-
-        raise RuntimeError("O cadastro não retornou um código.")
-
-    return str(resposta.data)
 
