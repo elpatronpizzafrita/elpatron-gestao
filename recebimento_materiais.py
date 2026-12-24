@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from database_supabase import listar_materiais_teste
 from fornecedores_db import listar_fornecedores
@@ -191,34 +191,81 @@ with aba_novo:
         itens = listar_itens_recebimento(
             recebimento_id
         )
-
+        
         if itens:
             tabela = pd.DataFrame(itens)
 
-            tabela["Total (R$)"] = (
-                tabela["quantidade"].astype(float)
-                * tabela["preco_unitario"].astype(float)
+            recebimento_salvo = obter_recebimento(recebimento_id)
+            frete = Decimal(
+                str(recebimento_salvo["frete_total"] or 0)
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+            valores = [
+                (
+                    Decimal(str(item["quantidade"]))
+                    * Decimal(str(item["preco_unitario"]))
+                )
+                for item in itens
+            ]
+
+            subtotal = sum(valores, Decimal("0"))
+            subtotal = subtotal.quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
             )
 
-            total = tabela["Total (R$)"].sum()
+            if subtotal > 0:
+                rateios = []
+                frete_distribuido = Decimal("0.00")
+
+                for i, valor in enumerate(valores):
+                    if i == len(valores) - 1:
+                        parcela = frete - frete_distribuido
+                    else:
+                        parcela = (
+                            frete * valor / sum(valores)
+                        ).quantize(
+                            Decimal("0.01"),
+                            rounding=ROUND_HALF_UP
+                        )
+                        frete_distribuido += parcela
+
+                    rateios.append(parcela)
+            else:
+                rateios = [
+                    Decimal("0.00") for _ in valores
+                ]
+
+            tabela["Total (R$)"] = [
+                float(v) for v in valores
+            ]
+
+            tabela["Frete rateado (R$)"] = [
+                float(v) for v in rateios
+            ]
+
+            tabela["Custo com frete (R$)"] = [
+                float(valor + rateio)
+                for valor, rateio in zip(valores, rateios)
+            ]
+
+            st.subheader("Materiais e custos")
 
             st.dataframe(
                 tabela[[
                     "material_codigo",
                     "quantidade",
                     "preco_unitario",
-                    "lote",
-                    "validade",
-                    "Total (R$)"
+                    "Total (R$)",
+                    "Frete rateado (R$)",
+                    "Custo com frete (R$)"
                 ]],
                 hide_index=True,
                 use_container_width=True
             )
+
             st.subheader("Resumo financeiro")
 
-            subtotal = Decimal(str(total))
-            recebimento_salvo = obter_recebimento(recebimento_id)
-            frete = Decimal(str(recebimento_salvo["frete_total"] or 0))
             total_geral = subtotal + frete
 
             col1, col2, col3 = st.columns(3)
@@ -237,7 +284,7 @@ with aba_novo:
                 "Total geral",
                 f"R$ {total_geral:,.2f}"
             )
-            
+
         st.info(
             "Recebimento em rascunho. "
             "A confirmação será implementada "
