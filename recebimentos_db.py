@@ -115,3 +115,19 @@ def adicionar_item_recebimento(
     )
 
     return resposta.data[0]
+
+
+
+def obter_recebimento(recebimento_id):
+    cliente = conectar_supabase()
+
+    resposta = (
+        cliente.table("recebimentos")
+        .select("*")
+        .eq("id", recebimento_id)
+        .single()
+        .execute()
+    )
+
+    return resposta.data
+
