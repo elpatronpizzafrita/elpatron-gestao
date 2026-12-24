@@ -38,8 +38,12 @@ def listar_materiais_teste():
 
 
 def cadastrar_material_teste(
-    grupo, descricao, unidade,
-    centro_custo="", categoria_gasto=None
+    grupo,
+    descricao,
+    unidade,
+    centro_custo="",
+    categoria_gasto=None,
+    controla_estoque=None
 ):
     if grupo not in GROUPS:
         raise ValueError("Grupo inválido.")
@@ -60,7 +64,8 @@ def cadastrar_material_teste(
             "p_descricao": descricao,
             "p_unidade": unidade,
             "p_centro_custo": centro_custo,
-            "p_categoria_gasto": categoria_gasto
+            "p_categoria_gasto": categoria_gasto,
+            "p_controla_estoque": controla_estoque
         }
     ).execute()
 
