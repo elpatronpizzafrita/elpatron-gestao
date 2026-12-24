@@ -298,9 +298,61 @@ with aba_historico:
 
     if not recebimentos:
         st.info("Nenhum recebimento registrado.")
+
     else:
         st.dataframe(
             pd.DataFrame(recebimentos),
             hide_index=True,
             use_container_width=True
         )
+
+        st.divider()
+        st.subheader("Consultar recebimento")
+
+        mapa_recebimentos = {
+            r["id"]: r for r in recebimentos
+        }
+
+        recebimento_selecionado = st.selectbox(
+            "Selecione o recebimento",
+            options=list(mapa_recebimentos),
+            format_func=lambda x: (
+                f"Nº {x} — "
+                f"{mapa_recebimentos[x]['data_recebimento']} "
+                f"— {mapa_recebimentos[x]['status']}"
+            )
+        )
+
+        if recebimento_selecionado:
+            recebimento = mapa_recebimentos[
+                recebimento_selecionado
+            ]
+
+            st.write(
+                f"**Status:** {recebimento['status']}"
+            )
+
+            itens_historico = listar_itens_recebimento(
+                recebimento_selecionado
+            )
+
+            if itens_historico:
+                st.dataframe(
+                    pd.DataFrame(itens_historico),
+                    hide_index=True,
+                    use_container_width=True
+                )
+            else:
+                st.info(
+                    "Este recebimento ainda não possui itens."
+                )
+
+            if recebimento["status"] == "rascunho":
+                st.info(
+                    "Recebimento em rascunho. "
+                    "Edição permitida."
+                )
+            else:
+                st.warning(
+                    "Recebimento bloqueado para alterações."
+                )
