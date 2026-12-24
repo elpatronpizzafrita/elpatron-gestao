@@ -12,6 +12,7 @@ from recebimentos_db import (
     adicionar_item_recebimento,
     listar_recebimentos,
     listar_itens_recebimento,
+    obter_recebimento,
 )
 
 st.title("📥 Recebimento de Materiais")
