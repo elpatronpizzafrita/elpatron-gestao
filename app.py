@@ -64,4 +64,3 @@ navegacao = st.navigation(
 )
 
 navegacao.run()
-
