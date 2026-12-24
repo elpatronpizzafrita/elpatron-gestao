@@ -165,7 +165,7 @@ def atualizar_item_recebimento(
         }
     ).execute()
     
-    def confirmar_recebimento(recebimento_id):
+def confirmar_recebimento(recebimento_id):
     cliente = conectar_supabase()
 
     resposta = cliente.rpc(
