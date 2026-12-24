@@ -235,11 +235,7 @@ with aba_novo:
                 "Total geral",
                 f"R$ {total_geral:,.2f}"
             )
-            st.metric(
-                "Total do recebimento",
-                f"R$ {total:,.2f}"
-            )
-
+            
         st.info(
             "Recebimento em rascunho. "
             "A confirmação será implementada "
