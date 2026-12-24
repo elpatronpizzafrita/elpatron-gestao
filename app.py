@@ -57,10 +57,8 @@ paginas = [
         icon="📥"
     )
 ]
-
 navegacao = st.navigation(
     paginas,
     position="sidebar"
 )
-
 navegacao.run()
