@@ -352,38 +352,37 @@ with aba_historico:
                     "Recebimento em rascunho. "
                     "A confirmação registrará as entradas no estoque."
                 )
-
                 if itens_historico:
-                    confirmar_acao = st.checkbox(
-                        "Conferi os materiais, quantidades, "
-                        "preços e frete deste recebimento.",
-                        key=f"conferencia_{recebimento_selecionado}"
-                    )
-
-                    if st.button(
-                        "Confirmar recebimento",
-                        type="primary",
-                        disabled=not confirmar_acao,
-                        key=f"confirmar_{recebimento_selecionado}"
-                    ):
-                        try:
-                            confirmar_recebimento(
-                                recebimento_selecionado
-                            )
-                            st.success(
-                                "Recebimento confirmado! "
-                                "Entradas de estoque registradas."
-                            )
-                            st.rerun()
-                        except Exception as erro:
-                            st.error(
-                                f"Não foi possível confirmar: {erro}"
-                            )
+                   confirmar_acao = st.checkbox(
+                       "Conferi os materiais, quantidades, "
+                       "preços e frete deste recebimento.",
+                       key=f"conferencia_{recebimento_selecionado}"
+                   )
+                   
+                   if st.button(
+                       "Confirmar recebimento",
+                       type="primary",
+                       disabled=not confirmar_acao,
+                       key=f"confirmar_{recebimento_selecionado}"
+                   ):  
+                       try:
+                           confirmar_recebimento(
+                               recebimento_selecionado
+                           )
+                           st.success(
+                               "Recebimento confirmado! "
+                               "Entradas de estoque registradas."
+                           )
+                           st.rerun()
+                       
+                       except Exception as erro:
+                           st.error(
+                               f"Não foi possível confirmar: {erro}"
+                           )
                 else:
                     st.warning(
                         "Adicione pelo menos um item antes de confirmar."
                     )
-
             else:
                 st.warning(
                     "Recebimento confirmado. "
