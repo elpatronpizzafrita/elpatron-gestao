@@ -53,6 +53,7 @@ with aba_novo:
 
     numero_documento = st.text_input(
         "Número da nota ou comprovante (opcional)"
+    )
 
     frete_total = st.number_input(
         "Frete total da compra (R$)",
