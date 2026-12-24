@@ -1,0 +1,231 @@
+import streamlit as st
+import pandas as pd
+
+from datetime import date
+from decimal import Decimal
+
+from database_supabase import listar_materiais_teste
+from fornecedores_db import listar_fornecedores
+
+from recebimentos_db import (
+    criar_recebimento,
+    adicionar_item_recebimento,
+    listar_recebimentos,
+    listar_itens_recebimento,
+)
+
+st.title("📥 Recebimento de Materiais")
+
+if st.session_state.get("sessao_supabase") is None:
+    st.warning("Faça login para acessar esta página.")
+    st.stop()
+
+aba_novo, aba_historico = st.tabs([
+    "Novo recebimento",
+    "Histórico"
+])
+
+with aba_novo:
+    st.subheader("Dados do recebimento")
+
+    fornecedores = listar_fornecedores(apenas_ativos=True)
+
+    if not fornecedores:
+        st.warning(
+            "Cadastre um fornecedor antes de iniciar."
+        )
+        st.stop()
+
+    mapa_fornecedores = {
+        f["id"]: f["nome"] for f in fornecedores
+    }
+
+    fornecedor_id = st.selectbox(
+        "Fornecedor",
+        options=list(mapa_fornecedores),
+        format_func=lambda x: mapa_fornecedores[x]
+    )
+
+    data_recebimento = st.date_input(
+        "Data do recebimento",
+        value=date.today()
+    )
+
+    numero_documento = st.text_input(
+        "Número da nota ou comprovante (opcional)"
+    )
+
+    observacoes = st.text_area(
+        "Observações (opcional)"
+    )
+
+    if st.button(
+        "Criar recebimento",
+        type="primary"
+    ):
+        try:
+            recebimento = criar_recebimento(
+                fornecedor_id,
+                data_recebimento,
+                numero_documento,
+                observacoes
+            )
+
+            st.session_state["recebimento_atual"] = (
+                recebimento["id"]
+            )
+
+            st.success(
+                f"Recebimento nº {recebimento['id']} "
+                "criado como rascunho."
+            )
+
+        except Exception as erro:
+            st.error(f"Erro ao criar: {erro}")
+
+    recebimento_id = st.session_state.get(
+        "recebimento_atual"
+    )
+
+    if recebimento_id:
+        st.divider()
+        st.subheader(
+            f"Itens do recebimento nº {recebimento_id}"
+        )
+
+        materiais = listar_materiais_teste()
+        materiais = [
+            m for m in materiais if m["ativo"]
+        ]
+
+        mapa_materiais = {
+            m["codigo"]: m for m in materiais
+        }
+
+        if not mapa_materiais:
+            st.warning("Nenhum material ativo cadastrado.")
+        else:
+            with st.form("adicionar_item"):
+                codigo = st.selectbox(
+                    "Material",
+                    options=list(mapa_materiais),
+                    format_func=lambda x: (
+                        f"{x} — "
+                        f"{mapa_materiais[x]['descricao']}"
+                    )
+                )
+
+                unidade = mapa_materiais[codigo]["unidade"]
+                st.caption(
+                    f"Unidade cadastrada: {unidade}"
+                )
+
+                quantidade = st.number_input(
+                    f"Quantidade ({unidade})",
+                    min_value=0.001,
+                    value=1.0,
+                    step=0.001,
+                    format="%.3f"
+                )
+
+                preco_unitario = st.number_input(
+                    f"Preço unitário (R$/{unidade})",
+                    min_value=0.0,
+                    value=0.0,
+                    step=0.01,
+                    format="%.4f"
+                )
+
+                lote = st.text_input(
+                    "Lote (opcional)"
+                )
+
+                informar_validade = st.checkbox(
+                    "Informar validade"
+                )
+
+                validade = (
+                    st.date_input("Validade")
+                    if informar_validade else None
+                )
+
+                observacoes_item = st.text_area(
+                    "Observações do item"
+                )
+
+                adicionar = st.form_submit_button(
+                    "Adicionar material",
+                    type="primary"
+                )
+
+            if adicionar:
+                try:
+                    adicionar_item_recebimento(
+                        recebimento_id,
+                        codigo,
+                        quantidade,
+                        preco_unitario,
+                        lote,
+                        validade,
+                        observacoes_item
+                    )
+
+                    st.success("Material adicionado.")
+                    st.rerun()
+
+                except Exception as erro:
+                    st.error(
+                        f"Erro ao adicionar: {erro}"
+                    )
+
+        itens = listar_itens_recebimento(
+            recebimento_id
+        )
+
+        if itens:
+            tabela = pd.DataFrame(itens)
+
+            tabela["Total (R$)"] = (
+                tabela["quantidade"].astype(float)
+                * tabela["preco_unitario"].astype(float)
+            )
+
+            total = tabela["Total (R$)"].sum()
+
+            st.dataframe(
+                tabela[[
+                    "material_codigo",
+                    "quantidade",
+                    "preco_unitario",
+                    "lote",
+                    "validade",
+                    "Total (R$)"
+                ]],
+                hide_index=True,
+                use_container_width=True
+            )
+
+            st.metric(
+                "Total do recebimento",
+                f"R$ {total:,.2f}"
+            )
+
+        st.info(
+            "Recebimento em rascunho. "
+            "A confirmação será implementada "
+            "na próxima etapa."
+        )
+
+with aba_historico:
+    st.subheader("Histórico de recebimentos")
+
+    recebimentos = listar_recebimentos()
+
+    if not recebimentos:
+        st.info("Nenhum recebimento registrado.")
+    else:
+        st.dataframe(
+            pd.DataFrame(recebimentos),
+            hide_index=True,
+            use_container_width=True
+        )
