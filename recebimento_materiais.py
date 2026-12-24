@@ -13,6 +13,7 @@ from recebimentos_db import (
     listar_recebimentos,
     listar_itens_recebimento,
     obter_recebimento,
+    confirmar_recebimento
 )
 
 st.title("📥 Recebimento de Materiais")
@@ -346,13 +347,48 @@ with aba_historico:
                 st.info(
                     "Este recebimento ainda não possui itens."
                 )
-
-            if recebimento["status"] == "rascunho":
+                        if recebimento["status"] == "rascunho":
                 st.info(
                     "Recebimento em rascunho. "
-                    "Edição permitida."
+                    "A confirmação registrará as entradas no estoque."
                 )
+
+                if itens_historico:
+                    confirmar_acao = st.checkbox(
+                        "Conferi os materiais, quantidades, "
+                        "preços e frete deste recebimento.",
+                        key=f"conferencia_{recebimento_selecionado}"
+                    )
+
+                    if st.button(
+                        "Confirmar recebimento",
+                        type="primary",
+                        disabled=not confirmar_acao,
+                        key=f"confirmar_{recebimento_selecionado}"
+                    ):
+                        try:
+                            confirmar_recebimento(
+                                recebimento_selecionado
+                            )
+
+                            st.success(
+                                "Recebimento confirmado! "
+                                "Entradas de estoque registradas."
+                            )
+                            st.rerun()
+
+                        except Exception as erro:
+                            st.error(
+                                f"Não foi possível confirmar: {erro}"
+                            )
+                else:
+                    st.warning(
+                        "Adicione pelo menos um item antes de confirmar."
+                    )
+
             else:
                 st.warning(
-                    "Recebimento bloqueado para alterações."
+                    "Recebimento confirmado. "
+                    "Alterações bloqueadas."
                 )
+        
