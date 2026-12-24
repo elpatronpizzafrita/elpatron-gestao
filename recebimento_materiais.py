@@ -347,7 +347,7 @@ with aba_historico:
                 st.info(
                     "Este recebimento ainda não possui itens."
                 )
-                        if recebimento["status"] == "rascunho":
+            if recebimento["status"] == "rascunho":
                 st.info(
                     "Recebimento em rascunho. "
                     "A confirmação registrará as entradas no estoque."
