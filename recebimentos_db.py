@@ -131,3 +131,36 @@ def obter_recebimento(recebimento_id):
 
     return resposta.data
 
+def atualizar_item_recebimento(
+    item_id,
+    quantidade,
+    preco_unitario,
+    lote=None,
+    validade=None,
+    observacoes=None
+):
+    if quantidade <= 0:
+        raise ValueError(
+            "A quantidade deve ser maior que zero."
+        )
+
+    if preco_unitario < 0:
+        raise ValueError(
+            "O preço unitário não pode ser negativo."
+        )
+
+    cliente = conectar_supabase()
+
+    cliente.rpc(
+        "atualizar_item_recebimento",
+        {
+            "p_item_id": int(item_id),
+            "p_quantidade": str(quantidade),
+            "p_preco_unitario": str(preco_unitario),
+            "p_lote": lote,
+            "p_validade": (
+                str(validade) if validade else None
+            ),
+            "p_observacoes": observacoes
+        }
+    ).execute()
