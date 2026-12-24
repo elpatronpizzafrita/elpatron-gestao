@@ -370,13 +370,11 @@ with aba_historico:
                             confirmar_recebimento(
                                 recebimento_selecionado
                             )
-
                             st.success(
                                 "Recebimento confirmado! "
                                 "Entradas de estoque registradas."
                             )
                             st.rerun()
-
                         except Exception as erro:
                             st.error(
                                 f"Não foi possível confirmar: {erro}"
