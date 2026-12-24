@@ -72,7 +72,7 @@ with abas[0]:
                     format_func=lambda x: opcoes_centros[x]
             )
         else:
-                categoria_gastos = None
+                categoria_gasto = None
                 centro = ""
                 st.caption(
                     "Centro de custo não aplicável neste cadastro. "
