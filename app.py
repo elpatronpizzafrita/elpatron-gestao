@@ -62,13 +62,25 @@ with abas[0]:
         })
 
                 
-        if str(grupo).strip() == "140":
-                centro = st.selectbox(
-                    "Centro de custo",
-                    options=list(opcoes_centros.keys()),
+        if str(grupo).strip() == "140":            
+            categorias = listar_categorias_gasto()
+
+            nomes_categorias = [
+                item["nome"] for item in categorias
+            ]
+
+            categoria_gasto = st.selectbox(
+                "Categoria de gasto",
+                options=nomes_categorias
+            )
+
+            centro = st.selectbox(
+                "Centro de custo",
+                options=list(opcoes_centros.keys()),
                     format_func=lambda x: opcoes_centros[x]
-                )
+            )
         else:
+                categoria_gastos = None
                 centro = ""
                 st.caption(
                     "Centro de custo não aplicável neste cadastro. "
@@ -80,11 +92,16 @@ with abas[0]:
         )
         
     if enviar:
-        try:
+        try:            
             codigo = cadastrar_material_teste(
-                grupo, descricao, unidade, centro
+                grupo,
+                descricao,
+                unidade,
+                centro,
+                categoria_gasto=categoria_gasto
             )
-            st.success(f'Item cadastrado. Código gerado: {codigo}')
+            st.success(f'Item cadastrado. Código gerado: {codigo}'
+            )
         except ValueError as erro:
             st.error(str(erro))
 
