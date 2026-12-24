@@ -70,14 +70,15 @@ with aba_novo:
         "Criar recebimento",
         type="primary"
     ):
-        try:
+        try:            
             recebimento = criar_recebimento(
                 fornecedor_id,
                 data_recebimento,
                 numero_documento,
-                observacoes
+                observacoes,
+                frete_total=frete_total
             )
-
+            
             st.session_state["recebimento_atual"] = (
                 recebimento["id"]
             )
