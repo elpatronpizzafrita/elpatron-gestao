@@ -7,6 +7,7 @@ from database_supabase import (
     listar_centros_custo,
     cadastrar_centro_custo,
     atualizar_centro_custo,
+    listar_categorias_gasto,
 )
 import pandas as pd
 from config import GROUPS
