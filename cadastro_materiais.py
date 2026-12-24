@@ -29,6 +29,18 @@ with abas[0]:
         descricao = st.text_input('Descrição do item')
         unidade = st.selectbox('Unidade', ['kg', 'g', 'L', 'mL', 'un', 'cx', 'pct', 'm', 'm²', 'serviço', 'mês'])
 
+        grupos_com_estoque = ('010', '020', '040', '180')
+
+controla_estoque = st.checkbox(
+    "Controlar estoque deste material",
+    value=str(grupo).strip() in grupos_com_estoque,
+    key=f"controla_estoque_{grupo}",
+    help=(
+        "Quando ativado, o material poderá gerar entradas "
+        "e saídas de estoque. Quando desativado, suas compras "
+        "continuarão registradas sem movimentar o saldo físico."
+    )
+
         centros = listar_centros_custo()
         centros_ativos = [c for c in centros if c["ativo"]]
 
