@@ -16,52 +16,61 @@ def conectar_supabase():
     cliente.postgrest.auth(sessao.access_token)
     return cliente
 
+def listar_materiais_teste():
+    cliente = conectar_supabase()
+
+    resposta = (
+        cliente.table("materiais")
+        .select("*")
+        .order("codigo")
+        .execute()
+    )
+
+    itens = resposta.data or []
+
+    for item in itens:
+        item["categoria"] = GROUPS[item["grupo"]][0]
+
+    return sorted(
+        itens,
+        key=lambda x: (x["grupo"], int(x["codigo"]))
+    )
 
 
 def cadastrar_material_teste(
     grupo, descricao, unidade,
     centro_custo="", categoria_gasto=None
 ):
-
-    itens = resposta.data
-
-    for item in itens:
-        item["categoria"] = GROUPS[item["grupo"]][0]
-
-    return sorted(itens, key=lambda x: (x["grupo"], int(x["codigo"])))
-
-
-def cadastrar_material_teste(grupo, descricao, unidade, centro_custo=""):
     if grupo not in GROUPS:
         raise ValueError("Grupo inválido.")
 
     descricao = descricao.strip()
     unidade = unidade.strip()
+    centro_custo = (centro_custo or "").strip()
 
     if not descricao or not unidade:
         raise ValueError("Descrição e unidade são obrigatórias.")
 
     cliente = conectar_supabase()
-    
+
     resposta = cliente.rpc(
         "cadastrar_material",
-
-        
         {
-           "p_grupo": grupo,
-           "p_descricao": descricao,
-           "p_unidade": unidade,
-           "p_centro_custo": centro_custo.strip(),
-           "p_categoria_gasto": categoria_gasto
+            "p_grupo": grupo,
+            "p_descricao": descricao,
+            "p_unidade": unidade,
+            "p_centro_custo": centro_custo,
+            "p_categoria_gasto": categoria_gasto
         }
-
-
     ).execute()
 
     if resposta.data is None:
-        raise RuntimeError("O cadastro não retornou um código.")
+        raise RuntimeError(
+            "O cadastro não retornou um código."
+        )
 
     return str(resposta.data)
+
 
 def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
     descricao = descricao.strip()
