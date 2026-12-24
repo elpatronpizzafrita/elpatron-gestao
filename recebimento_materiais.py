@@ -217,7 +217,8 @@ with aba_novo:
             st.subheader("Resumo financeiro")
 
             subtotal = Decimal(str(total))
-            frete = Decimal(str(frete_total))
+            recebimento_salvo = obter_recebimento(recebimento_id)
+            frete = Decimal(str(recebimento_salvo["frete_total"] or 0))
             total_geral = subtotal + frete
 
             col1, col2, col3 = st.columns(3)
