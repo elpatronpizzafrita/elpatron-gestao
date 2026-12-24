@@ -17,13 +17,11 @@ def conectar_supabase():
     return cliente
 
 
-def listar_materiais_teste():
-    cliente = conectar_supabase()
-    resposta = (
-        cliente.table("materiais")
-        .select("codigo, grupo, descricao, unidade, centro_custo, ativo")
-        .execute()
-    )
+
+def cadastrar_material_teste(
+    grupo, descricao, unidade,
+    centro_custo="", categoria_gasto=None
+):
 
     itens = resposta.data
 
@@ -47,12 +45,17 @@ def cadastrar_material_teste(grupo, descricao, unidade, centro_custo=""):
     
     resposta = cliente.rpc(
         "cadastrar_material",
+
+        
         {
-            "p_grupo": grupo,
-            "p_descricao": descricao,
-            "p_unidade": unidade,
-            "p_centro_custo": centro_custo.strip()
+           "p_grupo": grupo,
+           "p_descricao": descricao,
+           "p_unidade": unidade,
+           "p_centro_custo": centro_custo.strip(),
+           "p_categoria_gasto": categoria_gasto
         }
+
+
     ).execute()
 
     if resposta.data is None:
