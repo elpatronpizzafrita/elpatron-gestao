@@ -38,6 +38,7 @@ if st.session_state["sessao_supabase"] is None:
 
     st.stop()
 
+
 paginas = [
     st.Page(
         "cadastro_materiais.py",
@@ -49,6 +50,11 @@ paginas = [
         "pages/1_Fornecedores.py",
         title="Fornecedores",
         icon="🏢"
+    ),
+    st.Page(
+        "recebimento_materiais.py",
+        title="Recebimento de materiais",
+        icon="📥"
     )
 ]
 
