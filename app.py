@@ -35,13 +35,11 @@ if st.session_state.sessao_supabase is None:
 
     st.stop()
 
-
 st.page_link(
     "pages/1_Fornecedores.py",
     label="Fornecedores",
     icon="🏢"
 )
-
 
 st.title('📦 EL PATRÓN — Cadastro de Materiais e Produtos')
 st.caption("Versão 0.2 · ambiente de testes · banco de dados PostgreSQL (Supabase)")
