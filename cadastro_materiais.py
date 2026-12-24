@@ -136,11 +136,34 @@ with abas[2]:
             descricao = st.text_input('Descrição', value=item['descricao'])
             unidade = st.text_input('Unidade', value=item['unidade'])
             centro = st.text_input('Centro de custo', value=item['centro_custo'] or '')
-            ativo = st.checkbox('Item ativo', value=bool(item['ativo']))
-            salvar = st.form_submit_button('Salvar alterações', type='primary')
+            ativo = st.checkbox(
+                'Item ativo',
+                value=bool(item['ativo'])
+            )
+
+            controla_estoque_edicao = st.checkbox(
+                'Controlar estoque deste material',
+                value=bool(item.get('controla_estoque')),
+                help=(
+                    'Quando ativado, o material terá suas entradas '
+                    'e saídas registradas no controle de estoque.'
+                )
+            )
+
+            salvar = st.form_submit_button(
+                'Salvar alterações',
+                type='primary'
+            )
         if salvar:
             try:
-                atualizar_material(codigo, descricao, unidade, centro, ativo)
+                atualizar_material(
+                    codigo,
+                    descricao,
+                    unidade,
+                    centro,
+                    ativo,
+                    controla_estoque_edicao
+                )
                 st.success('Alterações salvas. Atualize a consulta para conferir.')
             except ValueError as erro:
                 st.error(str(erro))
