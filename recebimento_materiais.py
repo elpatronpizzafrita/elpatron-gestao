@@ -105,21 +105,23 @@ with aba_novo:
         if not mapa_materiais:
             st.warning("Nenhum material ativo cadastrado.")
         else:
+            
+            codigo = st.selectbox(
+                "Material",
+                options=list(mapa_materiais),
+                format_func=lambda x: (
+                    f"{x} — {mapa_materiais[x]['descricao']}"
+                ),
+                key="material_recebimento"
+            )
+
+            unidade = mapa_materiais[codigo]["unidade"]
+
+            st.caption(
+                f"Unidade cadastrada: {unidade}"
+            )
+
             with st.form("adicionar_item"):
-                codigo = st.selectbox(
-                    "Material",
-                    options=list(mapa_materiais),
-                    format_func=lambda x: (
-                        f"{x} — "
-                        f"{mapa_materiais[x]['descricao']}"
-                    )
-                )
-
-                unidade = mapa_materiais[codigo]["unidade"]
-                st.caption(
-                    f"Unidade cadastrada: {unidade}"
-                )
-
                 quantidade = st.number_input(
                     f"Quantidade ({unidade})",
                     min_value=0.001,
@@ -136,9 +138,7 @@ with aba_novo:
                     format="%.4f"
                 )
 
-                lote = st.text_input(
-                    "Lote (opcional)"
-                )
+                lote = st.text_input("Lote (opcional)")
 
                 informar_validade = st.checkbox(
                     "Informar validade"
