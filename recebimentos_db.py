@@ -31,13 +31,22 @@ def listar_itens_recebimento(recebimento_id):
 
     return resposta.data or []
 
-
 def criar_recebimento(
     fornecedor_id,
     data_recebimento,
     numero_documento=None,
-    observacoes=None
+    observacoes=None,
+    frete_total=0
 ):
+    from decimal import Decimal
+
+    frete = Decimal(str(frete_total))
+
+    if not frete.is_finite() or frete < 0:
+        raise ValueError(
+            "O frete deve ser um valor válido e não negativo."
+        )
+
     cliente = conectar_supabase()
 
     dados = {
@@ -51,6 +60,7 @@ def criar_recebimento(
             observacoes.strip()
             if observacoes else None
         ),
+        "frete_total": float(frete),
         "status": "rascunho"
     }
 
@@ -61,6 +71,7 @@ def criar_recebimento(
     )
 
     return resposta.data[0]
+
 
 
 def adicionar_item_recebimento(
