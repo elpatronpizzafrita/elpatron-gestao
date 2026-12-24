@@ -56,13 +56,13 @@ with aba_novo:
     numero_documento = st.text_input(
         "Número da nota ou comprovante (opcional)"
     )
-    frete_total = st.number_input(
-        "Frete total da compra (R$)",
-        min_value=0.0,
-        value=0.0,
-        step=0.01,
-        format="%.2f"
-    )
+frete_total = st.number_input(
+    "Frete total da compra (R$)",
+    min_value=0.0,
+    value=0.0,
+    step=0.01,
+    format="%.2f"
+)
 
     observacoes = st.text_area(
         "Observações (opcional)"
