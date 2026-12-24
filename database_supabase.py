@@ -143,6 +143,22 @@ def atualizar_centro_custo(codigo, descricao, ativo):
         raise ValueError(
             "Centro de custo não encontrado ou alteração não autorizada."
         )
+
+
+        
+def listar_categorias_gasto():
+    cliente = conectar_supabase()
+
+    resposta = (
+        cliente.table("categorias_gasto")
+        .select("id, nome, ativo")
+        .eq("ativo", True)
+        .order("nome")
+        .execute()
+    )
+
+    return resposta.data or []
+
         raise RuntimeError("O cadastro não retornou um código.")
 
     return str(resposta.data)
