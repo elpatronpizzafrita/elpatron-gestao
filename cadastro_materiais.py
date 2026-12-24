@@ -12,29 +12,6 @@ from database_supabase import (
 import pandas as pd
 from config import GROUPS
 
-st.set_page_config(page_title='El Patrón | Cadastros', page_icon='📦', layout='wide')
-if "sessao_supabase" not in st.session_state:
-    st.session_state.sessao_supabase = None
-
-if st.session_state.sessao_supabase is None:
-    st.title("🔐 El Patrón — Acesso ao sistema")
-
-    with st.form("login"):
-        email = st.text_input("E-mail")
-        senha = st.text_input("Senha", type="password")
-        entrar = st.form_submit_button("Entrar", type="primary")
-
-    if entrar:
-        try:
-            sessao = autenticar(email, senha)
-            st.session_state.sessao_supabase = sessao
-            st.rerun()
-        except Exception as erro:
-            st.error("Falha na autenticação. Consulte os logs do aplicativo.")
-            print(f"Erro de autenticação: {type(erro).__name__}: {erro}", flush=True)
-
-    st.stop()
-
 st.title('📦 EL PATRÓN — Cadastro de Materiais e Produtos')
 st.caption("Versão 0.2 · ambiente de testes · banco de dados PostgreSQL (Supabase)")
 
