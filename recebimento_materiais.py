@@ -213,7 +213,28 @@ with aba_novo:
                 hide_index=True,
                 use_container_width=True
             )
+            st.subheader("Resumo financeiro")
 
+            subtotal = Decimal(str(total))
+            frete = Decimal(str(frete_total))
+            total_geral = subtotal + frete
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Subtotal dos materiais",
+                f"R$ {subtotal:,.2f}"
+            )
+
+            col2.metric(
+                "Frete",
+                f"R$ {frete:,.2f}"
+            )
+
+            col3.metric(
+                "Total geral",
+                f"R$ {total_geral:,.2f}"
+            )
             st.metric(
                 "Total do recebimento",
                 f"R$ {total:,.2f}"
