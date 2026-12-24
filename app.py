@@ -61,7 +61,8 @@ with abas[0]:
             for c in centros_ativos
         })
 
-                
+        categoria_gasto = None
+        
         if str(grupo).strip() == "140":            
             categorias = listar_categorias_gasto()
 
