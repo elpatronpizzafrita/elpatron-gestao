@@ -77,13 +77,22 @@ def cadastrar_material_teste(
     return str(resposta.data)
 
 
-def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
+def atualizar_material(
+    codigo,
+    descricao,
+    unidade,
+    centro_custo,
+    ativo,
+    controla_estoque
+):
     descricao = descricao.strip()
     unidade = unidade.strip()
     centro_custo = (centro_custo or "").strip()
 
     if not descricao or not unidade:
-        raise ValueError("Descrição e unidade são obrigatórias.")
+        raise ValueError(
+            "Descrição e unidade são obrigatórias."
+        )
 
     cliente = conectar_supabase()
 
@@ -93,7 +102,8 @@ def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
             "descricao": descricao,
             "unidade": unidade,
             "centro_custo": centro_custo,
-            "ativo": bool(ativo)
+            "ativo": bool(ativo),
+            "controla_estoque": bool(controla_estoque)
         })
         .eq("codigo", str(codigo))
         .select("codigo")
@@ -101,7 +111,9 @@ def atualizar_material(codigo, descricao, unidade, centro_custo, ativo):
     )
 
     if not resposta.data:
-        raise ValueError("Material não encontrado ou alteração não autorizada.")
+        raise ValueError(
+            "Material não encontrado ou alteração não autorizada."
+        )
 
 def listar_centros_custo():
     cliente = conectar_supabase()
