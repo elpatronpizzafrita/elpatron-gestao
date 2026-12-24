@@ -164,3 +164,15 @@ def atualizar_item_recebimento(
             "p_observacoes": observacoes
         }
     ).execute()
+    
+    def confirmar_recebimento(recebimento_id):
+    cliente = conectar_supabase()
+
+    resposta = cliente.rpc(
+        "confirmar_recebimento",
+        {
+            "p_recebimento_id": int(recebimento_id)
+        }
+    ).execute()
+
+    return resposta.data
