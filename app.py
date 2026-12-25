@@ -1,5 +1,6 @@
 import streamlit as st
 from auth import autenticar
+from database_supabase import conectar_supabase
 
 st.set_page_config(
     page_title="El Patrón | Gestão",
@@ -38,6 +39,11 @@ if st.session_state["sessao_supabase"] is None:
 
     st.stop()
 
+try:
+    cliente = conectar_supabase()
+    st.sidebar.success("Conexão com Supabase funcionando")
+except Exception as erro:
+    st.sidebar.error(f"Erro na conexão: {erro}")
 
 paginas = [
     st.Page(
