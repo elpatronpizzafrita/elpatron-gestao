@@ -55,6 +55,11 @@ paginas = [
         "recebimento_materiais.py",
         title="Recebimento de materiais",
         icon="📥"
+    ),
+    st.Page(
+        "consulta_estoque.py",
+        title="Consulta de Estoque",
+        icon="📊"
     )
 ]
 navegacao = st.navigation(
