@@ -38,8 +38,6 @@ if st.session_state["sessao_supabase"] is None:
             )
 
     st.stop()
-
-try:
     
 if st.sidebar.button("🧪 Criar ficha técnica de teste"):
     try:
