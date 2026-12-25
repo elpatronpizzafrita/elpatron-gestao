@@ -41,9 +41,17 @@ if st.session_state["sessao_supabase"] is None:
 
 try:
     cliente = conectar_supabase()
-    st.sidebar.success("Conexão com Supabase funcionando")
+
+    resposta = cliente.table("fichas_tecnicas").select(
+        "id", count="exact"
+    ).limit(1).execute()
+
+    st.sidebar.success(
+        f"Consulta autorizada. Total de fichas: {resposta.count}"
+    )
+
 except Exception as erro:
-    st.sidebar.error(f"Erro na conexão: {erro}")
+    st.sidebar.error(f"Erro na consulta: {erro}")
 
 paginas = [
     st.Page(
