@@ -40,18 +40,31 @@ if st.session_state["sessao_supabase"] is None:
     st.stop()
 
 try:
-    cliente = conectar_supabase()
+    
+if st.sidebar.button("🧪 Criar ficha técnica de teste"):
+    try:
+        cliente = conectar_supabase()
 
-    resposta = cliente.table("fichas_tecnicas").select(
-        "id", count="exact"
-    ).limit(1).execute()
+        resposta = (
+            cliente.table("fichas_tecnicas")
+            .insert({
+                "produto_codigo": "180000",
+                "quantidade_base": 1,
+                "descricao": "Teste - Frango Cozido e Desfiado"
+            })
+            .execute()
+        )
 
-    st.sidebar.success(
-        f"Consulta autorizada. Total de fichas: {resposta.count}"
-    )
+        if resposta.data:
+            st.sidebar.success(
+                f"Ficha criada! ID: {resposta.data[0]['id']}"
+            )
+        else:
+            st.sidebar.warning("Cadastro sem retorno de dados.")
 
-except Exception as erro:
-    st.sidebar.error(f"Erro na consulta: {erro}")
+    except Exception as erro:
+        st.sidebar.error(f"Erro ao cadastrar ficha: {erro}")
+
 
 paginas = [
     st.Page(
