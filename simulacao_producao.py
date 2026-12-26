@@ -55,7 +55,8 @@ fator = peso_frango / quantidade_referencia
 
 st.write("### Ingredientes necessários")
 
-st.write(f"Frango in natura: {peso_frango:.3f} kg")
-st.write(f"Sal: {0.010 * fator:.4f} kg")
-st.write(f"Páprica defumada: {0.003 * fator:.4f} kg")
-st.write(f"Colorau: {0.050 * fator:.4f} kg")
+for item in resposta.data:
+    codigo = item["material_codigo"]
+    quantidade = float(item["quantidade"]) * fator
+
+    st.write(f"Material {codigo}: {quantidade:.4f} kg")
