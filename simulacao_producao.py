@@ -50,6 +50,10 @@ quantidade_referencia = float(referencias[0]["quantidade"])
 if quantidade_referencia <= 0:
     st.error("A quantidade do ingrediente de referência deve ser maior que zero.")
     st.stop()
+    
+if peso_frango <= 0:
+    st.error("Informe um peso inicial maior que zero.")
+    st.stop()
 
 fator = peso_frango / quantidade_referencia
 
