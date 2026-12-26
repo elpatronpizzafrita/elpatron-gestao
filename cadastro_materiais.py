@@ -91,7 +91,7 @@ with abas[0]:
                 unidade,
                 centro,
                 categoria_gasto=categoria_gasto,
-                controle_estoque=controla_estoque
+                controla_estoque=controla_estoque
             )
             st.success(f'Item cadastrado. Código gerado: {codigo}'
             )
