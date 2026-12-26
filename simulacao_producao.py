@@ -65,6 +65,10 @@ peso_final = st.number_input(
     format="%.3f"
 )
 
+if peso_final <= 0:
+    st.info("Informe o peso final do frango pronto para uso para calcular o rendimento.")
+    st.stop()
+
 diferenca_massa = peso_frango - peso_final
 
 if diferenca_massa >= 0:
