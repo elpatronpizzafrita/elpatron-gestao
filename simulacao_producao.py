@@ -36,6 +36,10 @@ peso_frango = st.number_input(
     format="%.3f"
 )
 
+if peso_frango <= 0:
+    st.error("Informe um peso inicial maior que zero.")
+    st.stop()
+
 referencias = [
     item for item in resposta.data
     if item["ingrediente_referencia"] is True
