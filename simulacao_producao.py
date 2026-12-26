@@ -12,7 +12,7 @@ try:
         .execute()
     )
 
-    st.subheader("Ingredientes cadastrados no Supabase")
+st.subheader("Ingredientes cadastrados no Supabase")
 st.dataframe(
     resposta.data,
     use_container_width=True,
