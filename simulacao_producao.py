@@ -63,12 +63,11 @@ peso_final = st.number_input(
 
 diferenca_massa = peso_frango - peso_final
 
-    if diferenca_massa >= 0:
-        st.metric("Perda líquida de massa", f"{diferenca_massa:.3f} kg")
-    else:
-        st.metric("Ganho líquido de massa", f"{abs(diferenca_massa):.3f} kg")
-    )
-
+if diferenca_massa >= 0:
+    st.metric("Perda líquida de massa", f"{diferenca_massa:.3f} kg")
+else:
+    st.metric("Ganho líquido de massa", f"{abs(diferenca_massa):.3f} kg")
+    
 if peso_final > peso_frango:
     st.warning(
         "O peso final é maior que o peso inicial. "
