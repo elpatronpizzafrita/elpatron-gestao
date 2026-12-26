@@ -69,4 +69,7 @@ for item in resposta.data:
 
     descricao = material.data["descricao"]
 
-    st.write(f"{descricao}: {quantidade:.4f} kg")
+    if quantidade < 1:
+    st.write(f"{descricao}: {quantidade * 1000:.2f} g")
+else:
+    st.write(f"{descricao}: {quantidade:.3f} kg")
