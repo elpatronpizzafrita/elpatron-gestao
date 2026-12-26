@@ -12,11 +12,11 @@ try:
         .execute()
     )
 
-st.subheader("Ingredientes cadastrados no Supabase")
-st.dataframe(
-    resposta.data,
-    use_container_width=True,
-    hide_index=True
+    st.subheader("Ingredientes cadastrados no Supabase")
+    st.dataframe(
+        resposta.data,
+        use_container_width=True,
+        hide_index=True
 )
 
 except Exception as erro:
