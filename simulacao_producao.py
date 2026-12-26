@@ -63,7 +63,6 @@ peso_final = st.number_input(
 
 diferenca_massa = peso_frango - peso_final
 
-if peso_final > 0 and peso_frango > 0:
     if diferenca_massa >= 0:
         st.metric("Perda líquida de massa", f"{diferenca_massa:.3f} kg")
     else:
