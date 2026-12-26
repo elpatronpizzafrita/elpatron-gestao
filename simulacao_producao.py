@@ -36,6 +36,10 @@ peso_frango = st.number_input(
     format="%.3f"
 )
 
+if peso_frango <= 0:
+    st.error("Informe um peso inicial maior que zero.")
+    st.stop()
+
 referencias = [
     item for item in resposta.data
     if item["ingrediente_referencia"] is True
@@ -51,10 +55,6 @@ if quantidade_referencia <= 0:
     st.error("A quantidade do ingrediente de referência deve ser maior que zero.")
     st.stop()
     
-if peso_frango <= 0:
-    st.error("Informe um peso inicial maior que zero.")
-    st.stop()
-
 fator = peso_frango / quantidade_referencia
 
 peso_final = st.number_input(
