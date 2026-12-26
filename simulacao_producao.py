@@ -36,7 +36,22 @@ peso_frango = st.number_input(
     format="%.3f"
 )
 
-fator = peso_frango / 2.000
+referencias = [
+    item for item in resposta.data
+    if item["ingrediente_referencia"] is True
+]
+
+if len(referencias) != 1:
+    st.error("A ficha técnica precisa ter exatamente um ingrediente de referência.")
+    st.stop()
+
+quantidade_referencia = float(referencias[0]["quantidade"])
+
+if quantidade_referencia <= 0:
+    st.error("A quantidade do ingrediente de referência deve ser maior que zero.")
+    st.stop()
+
+fator = peso_frango / quantidade_referencia
 
 st.write("### Ingredientes necessários")
 
