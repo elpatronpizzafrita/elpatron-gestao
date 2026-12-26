@@ -1,5 +1,22 @@
 import streamlit as st
 
+from database_supabase import conectar_supabase
+
+try:
+    cliente = conectar_supabase()
+
+    resposta = (
+        cliente.table("ficha_tecnica_itens")
+        .select("material_codigo, quantidade, ingrediente_referencia")
+        .eq("ficha_tecnica_id", 1)
+        .execute()
+    )
+
+    st.write("Teste de leitura da ficha técnica:", resposta.data)
+
+except Exception as erro:
+    st.error(f"Erro ao consultar ficha técnica: {erro}")
+
 st.title("🧪 EL PATRÓN — Simulação de Produção")
 
 st.info("Ambiente de testes: nenhuma movimentação de estoque será realizada.")
