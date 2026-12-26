@@ -59,4 +59,14 @@ for item in resposta.data:
     codigo = item["material_codigo"]
     quantidade = float(item["quantidade"]) * fator
 
-    st.write(f"Material {codigo}: {quantidade:.4f} kg")
+    material = (
+        cliente.table("materiais")
+        .select("descricao")
+        .eq("codigo", codigo)
+        .single()
+        .execute()
+    )
+
+    descricao = material.data["descricao"]
+
+    st.write(f"{descricao}: {quantidade:.4f} kg")
