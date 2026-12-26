@@ -53,6 +53,18 @@ if quantidade_referencia <= 0:
 
 fator = peso_frango / quantidade_referencia
 
+peso_final = st.number_input(
+    "Peso final do frango pronto para uso (kg)",
+    min_value=0.0,
+    value=0.0,
+    step=0.001,
+    format="%.3f"
+)
+
+if peso_final > 0 and peso_frango > 0:
+    rendimento = (peso_final / peso_frango) * 100
+    st.metric("Rendimento real do lote", f"{rendimento:.2f}%")
+
 st.write("### Ingredientes necessários")
 
 for item in resposta.data:
