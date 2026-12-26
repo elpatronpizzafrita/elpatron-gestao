@@ -30,7 +30,7 @@ st.subheader("Frango Cozido e Desfiado")
 
 peso_frango = st.number_input(
     "Peso real do frango (kg)",
-    min_value=0.001,
+    min_value=0.0,
     value=2.000,
     step=0.050,
     format="%.3f"
