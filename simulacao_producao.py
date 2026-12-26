@@ -61,6 +61,12 @@ peso_final = st.number_input(
     format="%.3f"
 )
 
+if peso_final > peso_frango:
+    st.warning(
+        "O peso final é maior que o peso inicial. "
+        "Confira as pesagens e os ingredientes adicionados."
+    )
+
 if peso_final > 0 and peso_frango > 0:
     rendimento = (peso_final / peso_frango) * 100
     st.metric("Rendimento real do lote", f"{rendimento:.2f}%")
