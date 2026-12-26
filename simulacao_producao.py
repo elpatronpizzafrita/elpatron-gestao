@@ -12,7 +12,12 @@ try:
         .execute()
     )
 
-    st.write("Teste de leitura da ficha técnica:", resposta.data)
+    st.subheader("Ingredientes cadastrados no Supabase")
+st.dataframe(
+    resposta.data,
+    use_container_width=True,
+    hide_index=True
+)
 
 except Exception as erro:
     st.error(f"Erro ao consultar ficha técnica: {erro}")
