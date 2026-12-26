@@ -65,6 +65,9 @@ if peso_final > 0 and peso_frango > 0:
     rendimento = (peso_final / peso_frango) * 100
     st.metric("Rendimento real do lote", f"{rendimento:.2f}%")
 
+if peso_final == 0:
+    st.info("Informe o peso final para calcular o rendimento.")
+
 st.write("### Ingredientes necessários")
 
 for item in resposta.data:
