@@ -9,8 +9,6 @@ st.set_page_config(
     
 )
 
-st.write("Versão do Streamlit:", st.__version__)
-
 if "sessao_supabase" not in st.session_state:
     st.session_state["sessao_supabase"] = None
 
