@@ -384,4 +384,4 @@ with aba_historico:
                     "utilize a aba Novo recebimento enquanto estiver trabalhando nele."
                 )
             else:
-                st.success("Recebimento confirmado. Histórico disponível para con
+                st.success("Recebimento confirmado. Histórico disponível para consulta.")
