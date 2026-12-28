@@ -13,8 +13,32 @@ def conectar_supabase():
     if sessao is None:
         raise PermissionError("Usuário não autenticado.")
 
-    cliente.postgrest.auth(sessao.access_token)
-    return cliente
+    try:
+        # Restaura a sessão e renova o token, se necessário
+        resposta = cliente.auth.set_session(
+            sessao.access_token,
+            sessao.refresh_token
+        )
+
+        if resposta.session is None:
+            raise PermissionError("Sessão inválida.")
+
+        # Atualiza a sessão armazenada no Streamlit
+        st.session_state["sessao_supabase"] = resposta.session
+
+        # Utiliza o token válido nas consultas
+        cliente.postgrest.auth(
+            resposta.session.access_token
+        )
+
+        return cliente
+
+    except Exception as erro:
+        st.session_state.pop("sessao_supabase", None)
+        raise PermissionError(
+            "Sua sessão expirou e não pôde ser renovada. "
+            "Faça login novamente."
+        ) from erro
 
 def listar_materiais_teste():
     cliente = conectar_supabase()
