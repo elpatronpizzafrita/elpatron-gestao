@@ -68,31 +68,30 @@ with aba_novo:
         "Observações (opcional)"
     )
 
-    if st.button(
-        "Criar recebimento",
-        type="primary",
-):
-        try:
-            recebimento = criar_recebimento(
-                fornecedor_id,
-                data_recebimento,
-                numero_documento,
-                observacoes,
-                frete_total=frete_total,
-            )
-            
-            st.session_state["recebimento_atual"] = (
-                recebimento["id"]
-            )
-
-            st.success(
-                f"Recebimento nº {recebimento['id']} "
-                "criado como rascunho."
-            )
-
-        except Exception as erro:
-            st.error(f"Erro ao criar: {erro}")
-
+if st.button(
+    "Criar recebimento",
+    type="primary",
+):  
+    try:
+        recebimento = criar_recebimento(
+            fornecedor_id,
+            data_recebimento,
+            numero_documento,
+            observacoes,
+            frete_total=frete_total,
+        )
+    
+        st.session_state["recebimento_atual"] = (
+            recebimento["id"]
+        )
+    
+        st.success(
+            f"Recebimento nº {recebimento['id']} "
+            "criado como rascunho."
+        )
+    
+    except Exception as erro:
+        st.error(f"Erro ao criar: {erro}")
     recebimento_id = st.session_state.get(
         "recebimento_atual"
     )
