@@ -13,7 +13,8 @@ from recebimentos_db import (
     listar_recebimentos,
     listar_itens_recebimento,
     obter_recebimento,
-    confirmar_recebimento
+    confirmar_recebimento,
+    excluir_item_recebimento
 )
 
 st.title("📥 Recebimento de Materiais")
@@ -252,9 +253,73 @@ with aba_novo:
                 float(valor + rateio)
                 for valor, rateio in zip(valores, rateios)
             ]
-
+             
             st.subheader("Materiais e custos")
+            
+            if recebimento_salvo["status"] == "rascunho":
+                st.markdown("#### Corrigir itens do recebimento")
 
+                for item in itens:
+                    item_id = item["id"]
+
+                    col_info, col_acao = st.columns([4, 1])
+
+                    with col_info:
+                        st.write(
+                            f"**{item['material_codigo']}** — "
+                            f"{item['quantidade']} un. — "
+                            f"R$ {item['preco_unitario']} / unidade"
+                        )
+
+                    with col_acao:
+                        if st.button(
+                            "Excluir",
+                            key=f"excluir_item_{item_id}"
+                        ):
+                            st.session_state[
+                                "item_pendente_exclusao"
+                            ] = item_id
+
+                    if st.session_state.get(
+                        "item_pendente_exclusao"
+                    ) == item_id:
+                        st.warning(
+                            f"Confirma excluir o item {item_id}?"
+                        )
+
+                        col_sim, col_nao = st.columns(2)
+
+                        with col_sim:
+                            if st.button(
+                                "Sim, excluir",
+                                key=f"confirmar_exclusao_{item_id}"
+                            ):
+                                try:
+                                    excluir_item_recebimento(item_id)
+                                    st.session_state.pop(
+                                        "item_pendente_exclusao", None
+                                    )
+                                    st.session_state.pop(
+                                        f"conferencia_{recebimento_id}",
+                                        None
+                                    )
+                                    st.rerun()
+                                except Exception as erro:
+                                    st.error(
+                                        f"Erro ao excluir: {erro}"
+                                    )
+
+                        with col_nao:
+                            if st.button(
+                                "Cancelar",
+                                key=f"cancelar_exclusao_{item_id}"
+                            ):
+                                st.session_state.pop(
+                                    "item_pendente_exclusao", None
+                                )
+                                st.rerun()
+            
+            
             st.dataframe(
                 tabela[[
                     "material_codigo",
@@ -370,7 +435,7 @@ with aba_historico:
                 recebimento_selecionado
             )
 
-            if itens_historico:
+            if itens_historico:                
                 st.dataframe(
                     pd.DataFrame(itens_historico),
                     hide_index=True,
