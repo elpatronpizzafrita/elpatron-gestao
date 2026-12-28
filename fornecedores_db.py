@@ -56,17 +56,22 @@ def preparar_dados(nome, documento=None, **campos):
 def listar_fornecedores(apenas_ativos=False):
     cliente = conectar_supabase()
 
-    consulta = (
-        cliente.table("fornecedores")
-        .select("*")
-        .order("nome")
-    )
+    try:
+        consulta = (
+            cliente.table("fornecedores")
+            .select("*")
+            .order("nome")
+        )
 
-    if apenas_ativos:
-        consulta = consulta.eq("ativo", True)
+        if apenas_ativos:
+            consulta = consulta.eq("ativo", True)
 
-    resposta = consulta.execute()
-    return resposta.data or []
+        resposta = consulta.execute()
+        return resposta.data or []
+
+    except Exception as erro:
+        print(f"ERRO AO CONSULTAR FORNECEDORES: {repr(erro)}")
+        raise
 
 
 def cadastrar_fornecedor(nome, documento=None, **campos):
