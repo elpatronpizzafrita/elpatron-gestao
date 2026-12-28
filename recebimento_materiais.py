@@ -142,12 +142,13 @@ with aba_novo:
                     format="%.3f"
                 )
 
-                preco_unitario = st.number_input(
-                    f"Preço unitário (R$/{unidade})",
-                    min_value=0.0,
-                    value=0.0,
-                    step=0.01,
-                    format="%.4f"
+            valor_total = st.number_input(
+                "Valor total do material (R$)",
+                min_value=0.0,
+                value=0.0,
+                step=0.01,
+                format="%.2f"
+)
                 )
 
                 lote = st.text_input("Lote (opcional)")
