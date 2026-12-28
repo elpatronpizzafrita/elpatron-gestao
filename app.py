@@ -1,13 +1,15 @@
 import streamlit as st
 from auth import autenticar
 from database_supabase import conectar_supabase
-st.write("Versão do Streamlit:", st.__version__)
 
 st.set_page_config(
     page_title="El Patrón | Gestão",
     page_icon="📦",
     layout="wide"
+    
 )
+
+st.write("Versão do Streamlit:", st.__version__)
 
 if "sessao_supabase" not in st.session_state:
     st.session_state["sessao_supabase"] = None
