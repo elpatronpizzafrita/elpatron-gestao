@@ -47,12 +47,10 @@ with aba_novo:
         options=list(mapa_fornecedores),
         format_func=lambda x: mapa_fornecedores[x]
     )
-
     data_recebimento = st.date_input(
         "Data do recebimento",
         value=date.today()
     )
-
     numero_documento = st.text_input(
         "Número da nota ou comprovante (opcional)"
     )
@@ -63,7 +61,6 @@ with aba_novo:
         step=0.01,
         format="%.2f"
     )
-
     observacoes = st.text_area(
         "Observações (opcional)"
     )
