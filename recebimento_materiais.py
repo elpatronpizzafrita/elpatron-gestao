@@ -314,27 +314,30 @@ with aba_novo:
                     ):
                         try:
                             excluir_item_recebimento(item_id)
-                            
+
                             st.session_state.pop(
                                 "item_pendente_exclusao", None
-                    )
-                    st.session_state.pop(
-                        f"conferencia_{recebimento_id}", None
-                    )
-                    st.rerun()
+                            )
+                            st.session_state.pop(
+                                f"conferencia_{recebimento_id}", None
+                            )
+
+                            st.rerun()
 
                         except Exception as erro:
-                            st.error(f"Erro ao excluir: {erro}")
+                            st.error(
+                                f"Erro ao excluir: {erro}"
+                            )
 
                 with col_nao:
                     if st.button(
                         "Cancelar",
                         key=f"cancelar_exclusao_{item_id}"
                     ):
-                st.session_state.pop(
-                    "item_pendente_exclusao", None
-                )
-                st.rerun()
+                        st.session_state.pop(
+                            "item_pendente_exclusao", None
+                        )
+                        st.rerun()
 
             st.divider()
 
