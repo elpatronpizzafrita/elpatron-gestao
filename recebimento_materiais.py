@@ -419,6 +419,18 @@ with aba_historico:
 
     recebimentos = listar_recebimentos()
 
+# Relaciona o ID do fornecedor ao nome cadastrado
+fornecedores_historico = listar_fornecedores(apenas_ativos=False)
+
+mapa_fornecedores = {
+    str(f["id"]): (
+        f.get("nome_fantasia")
+        or f.get("nome")
+        or f"Fornecedor {f['id']}"
+    )
+    for f in fornecedores_historico
+}
+
     if not recebimentos:
         st.info("Nenhum recebimento registrado.")
 
