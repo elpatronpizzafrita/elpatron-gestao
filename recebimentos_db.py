@@ -176,3 +176,15 @@ def confirmar_recebimento(recebimento_id):
     ).execute()
 
     return resposta.data
+
+def excluir_item_recebimento(item_id):
+    cliente = conectar_supabase()
+
+    resposta = cliente.rpc(
+        "excluir_item_recebimento",
+        {
+            "p_item_id": int(item_id)
+        }
+    ).execute()
+
+    return resposta.data
