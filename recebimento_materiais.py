@@ -253,84 +253,90 @@ with aba_novo:
                 for valor, rateio in zip(valores, rateios)
             ]
              
-            st.subheader("Materiais e custos")
-            
-            if recebimento_salvo["status"] == "rascunho":
-                st.markdown("#### Corrigir itens do recebimento")
+st.subheader("Materiais e custos")
 
-                for item in itens:
-                    item_id = item["id"]
+colunas = st.columns([1.2, 2, 1.2, 1.5, 1.5, 1.7, 1.7])
 
-                    col_info, col_acao = st.columns([4, 1])
+titulos = [
+    "Ação",
+    "Material",
+    "Quantidade",
+    "Preço unit.",
+    "Total (R$)",
+    "Frete (R$)",
+    "Custo c/ frete"
+]
 
-                    with col_info:
-                        st.write(
-                            f"**{item['material_codigo']}** — "
-                            f"{item['quantidade']} — "
-                            f"Total: R$ {float(item['valor_total']):.2f}"
-                        )
+for coluna, titulo in zip(colunas, titulos):
+    coluna.markdown(f"**{titulo}**")
 
-                    with col_acao:
-                        if st.button(
-                            "Excluir",
-                            key=f"excluir_item_{item_id}"
-                        ):
-                            st.session_state[
-                                "item_pendente_exclusao"
-                            ] = item_id
+st.divider()
 
-                    if st.session_state.get(
-                        "item_pendente_exclusao"
-                    ) == item_id:
-                        st.warning(
-                            f"Confirma excluir o item {item_id}?"
-                        )
+for indice, item in enumerate(itens):
+    item_id = item["id"]
 
-                        col_sim, col_nao = st.columns(2)
+    colunas = st.columns([1.2, 2, 1.2, 1.5, 1.5, 1.7, 1.7])
 
-                        with col_sim:
-                            if st.button(
-                                "Sim, excluir",
-                                key=f"confirmar_exclusao_{item_id}"
-                            ):
-                                try:
-                                    excluir_item_recebimento(item_id)
-                                    st.session_state.pop(
-                                        "item_pendente_exclusao", None
-                                    )
-                                    st.session_state.pop(
-                                        f"conferencia_{recebimento_id}",
-                                        None
-                                    )
-                                    st.rerun()
-                                except Exception as erro:
-                                    st.error(
-                                        f"Erro ao excluir: {erro}"
-                                    )
+    if recebimento_salvo["status"] == "rascunho":
+        with colunas[0]:
+            if st.button(
+                "Excluir",
+                key=f"excluir_item_{item_id}"
+            ):
+                st.session_state["item_pendente_exclusao"] = item_id
+                st.rerun()
+    else:
+        colunas[0].write("—")
 
-                        with col_nao:
-                            if st.button(
-                                "Cancelar",
-                                key=f"cancelar_exclusao_{item_id}"
-                            ):
-                                st.session_state.pop(
-                                    "item_pendente_exclusao", None
-                                )
-                                st.rerun()
-            
-            
-            st.dataframe(
-                tabela[[
-                    "material_codigo",
-                    "quantidade",
-                    "preco_unitario",
-                    "Total (R$)",
-                    "Frete rateado (R$)",
-                    "Custo com frete (R$)"
-                ]],
-                hide_index=True,
-                use_container_width=True
-            )
+    colunas[1].write(item["material_codigo"])
+    colunas[2].write(f"{float(item['quantidade']):.3f}")
+    colunas[3].write(f"{float(item['preco_unitario']):.4f}")
+    colunas[4].write(f"{float(item['valor_total']):.2f}")
+    colunas[5].write(f"{float(rateios[indice]):.2f}")
+    colunas[6].write(
+        f"{float(valores[indice] + rateios[indice]):.2f}"
+    )
+
+    if (
+        recebimento_salvo["status"] == "rascunho"
+        and st.session_state.get("item_pendente_exclusao") == item_id
+    ):
+        st.warning(
+            f"Confirma a exclusão do material {item['material_codigo']}?"
+        )
+
+        col_sim, col_nao = st.columns(2)
+
+        with col_sim:
+            if st.button(
+                "Sim, excluir",
+                key=f"confirmar_exclusao_{item_id}"
+            ):
+                try:
+                    excluir_item_recebimento(item_id)
+
+                    st.session_state.pop(
+                        "item_pendente_exclusao", None
+                    )
+                    st.session_state.pop(
+                        f"conferencia_{recebimento_id}", None
+                    )
+                    st.rerun()
+
+                except Exception as erro:
+                    st.error(f"Erro ao excluir: {erro}")
+
+        with col_nao:
+            if st.button(
+                "Cancelar",
+                key=f"cancelar_exclusao_{item_id}"
+            ):
+                st.session_state.pop(
+                    "item_pendente_exclusao", None
+                )
+                st.rerun()
+
+    st.divider()
 
             st.subheader("Resumo financeiro")
 
