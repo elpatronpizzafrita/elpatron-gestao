@@ -148,9 +148,8 @@ with aba_novo:
                 value=0.0,
                 step=0.01,
                 format="%.2f"
-)
-                )
-
+            )
+            
                 lote = st.text_input("Lote (opcional)")
 
                 informar_validade = st.checkbox(
