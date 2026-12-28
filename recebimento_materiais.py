@@ -69,17 +69,17 @@ with aba_novo:
     )
 
     if st.button(
-    "Criar recebimento",
-    type="primary",
+        "Criar recebimento",
+        type="primary",
 ):
-    try:
-        recebimento = criar_recebimento(
-            fornecedor_id,
-            data_recebimento,
-            numero_documento,
-            observacoes,
-            frete_total=frete_total,
-        )
+        try:
+            recebimento = criar_recebimento(
+                fornecedor_id,
+                data_recebimento,
+                numero_documento,
+                observacoes,
+                frete_total=frete_total,
+            )
             
             st.session_state["recebimento_atual"] = (
                 recebimento["id"]
