@@ -423,10 +423,31 @@ with aba_historico:
         st.info("Nenhum recebimento registrado.")
 
     else:
+        # Monta uma tabela resumida e organizada
+        linhas_historico = []
+
+        for r in recebimentos:
+            linhas_historico.append({
+                "Nº": r.get("id"),
+                "Data": r.get("data_recebimento"),
+                "Fornecedor (ID)": r.get("fornecedor_id"),
+                "NF / Documento": r.get("numero_documento") or "—",
+                "Frete (R$)": float(r.get("frete_total") or 0),
+                "Status": r.get("status", "—").capitalize()
+            })
+
         st.dataframe(
-            pd.DataFrame(recebimentos),
+            pd.DataFrame(linhas_historico),
             hide_index=True,
-            use_container_width=True
+            use_container_width=True,
+            column_config={
+                "Nº": st.column_config.NumberColumn(
+                    "Nº", format="%d"
+                ),
+                "Frete (R$)": st.column_config.NumberColumn(
+                    "Frete (R$)", format="R$ %.2f"
+                )
+            }
         )
 
         st.divider()
@@ -441,38 +462,97 @@ with aba_historico:
             options=list(mapa_recebimentos),
             format_func=lambda x: (
                 f"Nº {x} — "
-                f"{mapa_recebimentos[x]['data_recebimento']} "
-                f"— {mapa_recebimentos[x]['status']}"
+                f"{mapa_recebimentos[x].get('data_recebimento', '—')} "
+                f"— {mapa_recebimentos[x].get('status', '—')}"
             )
         )
 
-        if recebimento_selecionado:
+        if recebimento_selecionado is not None:
             recebimento = mapa_recebimentos[
                 recebimento_selecionado
             ]
 
-            st.write(
-                f"**Status:** {recebimento['status']}"
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Recebimento",
+                f"Nº {recebimento_selecionado}"
             )
+            col2.metric(
+                "Frete",
+                f"R$ {float(recebimento.get('frete_total') or 0):.2f}"
+            )
+            col3.metric(
+                "Status",
+                str(recebimento.get("status", "—")).capitalize()
+            )
+
+            st.subheader("Materiais recebidos")
 
             itens_historico = listar_itens_recebimento(
                 recebimento_selecionado
             )
 
-            if itens_historico:                
+            if itens_historico:
+                linhas_itens = []
+
+                for item in itens_historico:
+                    linhas_itens.append({
+                        "Código": item.get("material_codigo"),
+                        "Quantidade": float(
+                            item.get("quantidade") or 0
+                        ),
+                        "Preço unit. (R$)": float(
+                            item.get("preco_unitario") or 0
+                        ),
+                        "Total (R$)": float(
+                            item.get("valor_total") or 0
+                        )
+                    })
+
                 st.dataframe(
-                    pd.DataFrame(itens_historico),
+                    pd.DataFrame(linhas_itens),
                     hide_index=True,
-                    use_container_width=True
+                    use_container_width=True,
+                    column_config={
+                        "Quantidade": st.column_config.NumberColumn(
+                            "Quantidade", format="%.3f"
+                        ),
+                        "Preço unit. (R$)": st.column_config.NumberColumn(
+                            "Preço unit. (R$)", format="R$ %.4f"
+                        ),
+                        "Total (R$)": st.column_config.NumberColumn(
+                            "Total (R$)", format="R$ %.2f"
+                        )
+                    }
                 )
+
+                subtotal = sum(
+                    float(item.get("valor_total") or 0)
+                    for item in itens_historico
+                )
+
+                frete = float(
+                    recebimento.get("frete_total") or 0
+                )
+
+                st.metric(
+                    "Total do recebimento (materiais + frete)",
+                    f"R$ {subtotal + frete:.2f}"
+                )
+
             else:
                 st.info(
                     "Este recebimento ainda não possui itens."
                 )
+
             if recebimento["status"] == "rascunho":
                 st.info(
                     "Recebimento em rascunho. Para confirmar, "
-                    "utilize a aba Novo recebimento enquanto estiver trabalhando nele."
+                    "utilize a aba Novo recebimento."
                 )
             else:
-                st.success("Recebimento confirmado. Histórico disponível para consulta.")
+                st.success(
+                    "Recebimento confirmado. "
+                    "Histórico disponível para consulta."
+                )
