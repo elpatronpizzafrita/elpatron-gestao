@@ -253,90 +253,90 @@ with aba_novo:
                 for valor, rateio in zip(valores, rateios)
             ]
              
-st.subheader("Materiais e custos")
+            st.subheader("Materiais e custos")
 
-colunas = st.columns([1.2, 2, 1.2, 1.5, 1.5, 1.7, 1.7])
+            colunas = st.columns([1.2, 2, 1.2, 1.5, 1.5, 1.7, 1.7])
 
-titulos = [
-    "Ação",
-    "Material",
-    "Quantidade",
-    "Preço unit.",
-    "Total (R$)",
-    "Frete (R$)",
-    "Custo c/ frete"
-]
+            titulos = [
+                "Ação",
+                "Material",
+                "Quantidade",
+                "Preço unit.",
+                "Total (R$)",
+                "Frete (R$)",
+                "Custo c/ frete"
+            ]
 
-for coluna, titulo in zip(colunas, titulos):
-    coluna.markdown(f"**{titulo}**")
+            for coluna, titulo in zip(colunas, titulos):
+                coluna.markdown(f"**{titulo}**")
 
-st.divider()
+            st.divider()
 
-for indice, item in enumerate(itens):
-    item_id = item["id"]
+            for indice, item in enumerate(itens):
+                item_id = item["id"]
 
-    colunas = st.columns([1.2, 2, 1.2, 1.5, 1.5, 1.7, 1.7])
+                colunas = st.columns([1.2, 2, 1.2, 1.5, 1.5, 1.7, 1.7])
 
-    if recebimento_salvo["status"] == "rascunho":
-        with colunas[0]:
-            if st.button(
-                "Excluir",
-                key=f"excluir_item_{item_id}"
-            ):
-                st.session_state["item_pendente_exclusao"] = item_id
-                st.rerun()
-    else:
-        colunas[0].write("—")
+                if recebimento_salvo["status"] == "rascunho":
+                   with colunas[0]:
+                       if st.button(
+                           "Excluir",
+                           key=f"excluir_item_{item_id}"
+                       ):
+                           st.session_state["item_pendente_exclusao"] = item_id
+                           st.rerun()
+                else:
+                    colunas[0].write("—")
 
-    colunas[1].write(item["material_codigo"])
-    colunas[2].write(f"{float(item['quantidade']):.3f}")
-    colunas[3].write(f"{float(item['preco_unitario']):.4f}")
-    colunas[4].write(f"{float(item['valor_total']):.2f}")
-    colunas[5].write(f"{float(rateios[indice]):.2f}")
-    colunas[6].write(
-        f"{float(valores[indice] + rateios[indice]):.2f}"
-    )
+                colunas[1].write(item["material_codigo"])
+                colunas[2].write(f"{float(item['quantidade']):.3f}")
+                colunas[3].write(f"{float(item['preco_unitario']):.4f}")
+                colunas[4].write(f"{float(item['valor_total']):.2f}")
+                colunas[5].write(f"{float(rateios[indice]):.2f}")
+                colunas[6].write(
+                    f"{float(valores[indice] + rateios[indice]):.2f}"
+                )
 
-    if (
-        recebimento_salvo["status"] == "rascunho"
-        and st.session_state.get("item_pendente_exclusao") == item_id
-    ):
-        st.warning(
-            f"Confirma a exclusão do material {item['material_codigo']}?"
-        )
+                if (
+                    recebimento_salvo["status"] == "rascunho"
+                    and st.session_state.get("item_pendente_exclusao") == item_id
+                ):
+                    st.warning(
+                        f"Confirma a exclusão do material {item['material_codigo']}?"
+                )
 
-        col_sim, col_nao = st.columns(2)
+                col_sim, col_nao = st.columns(2)
 
-        with col_sim:
-            if st.button(
-                "Sim, excluir",
-                key=f"confirmar_exclusao_{item_id}"
-            ):
-                try:
-                    excluir_item_recebimento(item_id)
-
-                    st.session_state.pop(
-                        "item_pendente_exclusao", None
+                with col_sim:
+                    if st.button(
+                        "Sim, excluir",
+                        key=f"confirmar_exclusao_{item_id}"
+                    ):
+                        try:
+                            excluir_item_recebimento(item_id)
+                            
+                            st.session_state.pop(
+                                "item_pendente_exclusao", None
                     )
                     st.session_state.pop(
                         f"conferencia_{recebimento_id}", None
                     )
                     st.rerun()
 
-                except Exception as erro:
-                    st.error(f"Erro ao excluir: {erro}")
+                        except Exception as erro:
+                            st.error(f"Erro ao excluir: {erro}")
 
-        with col_nao:
-            if st.button(
-                "Cancelar",
-                key=f"cancelar_exclusao_{item_id}"
-            ):
+                with col_nao:
+                    if st.button(
+                        "Cancelar",
+                        key=f"cancelar_exclusao_{item_id}"
+                    ):
                 st.session_state.pop(
                     "item_pendente_exclusao", None
                 )
                 st.rerun()
 
-    st.divider()
+            st.divider()
 
             st.subheader("Resumo financeiro")
 
