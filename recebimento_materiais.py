@@ -514,6 +514,10 @@ with aba_historico:
                 for item in itens_historico:
                     linhas_itens.append({
                         "Código": item.get("material_codigo"),
+                        "Descrição": mapa_materiais.get(
+                            str(item.get("material_codigo")),
+                            "Material não encontrado"
+                        ),
                         "Quantidade": float(
                             item.get("quantidade") or 0
                         ),
