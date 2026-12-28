@@ -1,32 +1,82 @@
+
 import streamlit as st
 
 from database_supabase import conectar_supabase
+
+st.title("🧪 EL PATRÓN — Simulação de Produção")
+
+st.info(
+    "Ambiente de testes: nenhuma movimentação "
+    "de estoque será realizada."
+)
+
+st.subheader("Frango Cozido e Desfiado")
 
 try:
     cliente = conectar_supabase()
 
     resposta = (
         cliente.table("ficha_tecnica_itens")
-        .select("material_codigo, quantidade, ingrediente_referencia")
+        .select(
+            "material_codigo, quantidade, "
+            "ingrediente_referencia, tipo_consumo"
+        )
         .eq("ficha_tecnica_id", 1)
         .execute()
     )
 
-    st.subheader("Ingredientes cadastrados no Supabase")
-    st.dataframe(
-        resposta.data,
-        use_container_width=True,
-        hide_index=True
-)
+    itens = resposta.data or []
+
+    if not itens:
+        st.error("A ficha técnica não possui materiais cadastrados.")
+        st.stop()
+
+    codigos = [item["material_codigo"] for item in itens]
+
+    materiais_resposta = (
+        cliente.table("materiais")
+        .select("codigo, descricao, unidade")
+        .in_("codigo", codigos)
+        .execute()
+    )
+
+    materiais = {
+        material["codigo"]: material
+        for material in (materiais_resposta.data or [])
+    }
 
 except Exception as erro:
-    st.error(f"Erro ao consultar ficha técnica: {erro}")
+    st.error(f"Erro ao consultar a ficha técnica: {erro}")
+    st.stop()
 
-st.title("🧪 EL PATRÓN — Simulação de Produção")
+referencias = [
+    item for item in itens
+    if item["ingrediente_referencia"] is True
+]
 
-st.info("Ambiente de testes: nenhuma movimentação de estoque será realizada.")
+if len(referencias) != 1:
+    st.error(
+        "A ficha técnica precisa ter exatamente "
+        "um ingrediente de referência."
+    )
+    st.stop()
 
-st.subheader("Frango Cozido e Desfiado")
+referencia = referencias[0]
+quantidade_referencia = float(referencia["quantidade"])
+
+if quantidade_referencia <= 0:
+    st.error(
+        "A quantidade do ingrediente de referência "
+        "deve ser maior que zero."
+    )
+    st.stop()
+
+if referencia.get("tipo_consumo") != "proporcional":
+    st.error(
+        "O ingrediente de referência precisa "
+        "ter consumo proporcional."
+    )
+    st.stop()
 
 peso_frango = st.number_input(
     "Peso real do frango (kg)",
@@ -40,21 +90,6 @@ if peso_frango <= 0:
     st.error("Informe um peso inicial maior que zero.")
     st.stop()
 
-referencias = [
-    item for item in resposta.data
-    if item["ingrediente_referencia"] is True
-]
-
-if len(referencias) != 1:
-    st.error("A ficha técnica precisa ter exatamente um ingrediente de referência.")
-    st.stop()
-
-quantidade_referencia = float(referencias[0]["quantidade"])
-
-if quantidade_referencia <= 0:
-    st.error("A quantidade do ingrediente de referência deve ser maior que zero.")
-    st.stop()
-    
 fator = peso_frango / quantidade_referencia
 
 peso_final = st.number_input(
@@ -65,9 +100,6 @@ peso_final = st.number_input(
     format="%.3f"
 )
 
-if peso_final <= 0:
-    st.info("Informe o peso final do frango pronto para uso para calcular o rendimento.")
-    
 if peso_final > 0:
     diferenca_massa = peso_frango - peso_final
 
@@ -81,34 +113,68 @@ if peso_final > 0:
             "Ganho líquido de massa",
             f"{abs(diferenca_massa):.3f} kg"
         )
-    
-if peso_final > peso_frango:
-    st.warning(
-        "O peso final é maior que o peso inicial. "
-        "Confira as pesagens e os ingredientes adicionados."
-    )
 
-if peso_final > 0 and peso_frango > 0:
     rendimento = (peso_final / peso_frango) * 100
-    st.metric("Rendimento real do lote", f"{rendimento:.2f}%")
 
-st.write("### Ingredientes necessários")
-
-for item in resposta.data:
-    codigo = item["material_codigo"]
-    quantidade = float(item["quantidade"]) * fator
-
-    material = (
-        cliente.table("materiais")
-        .select("descricao")
-        .eq("codigo", codigo)
-        .single()
-        .execute()
+    st.metric(
+        "Rendimento real do lote",
+        f"{rendimento:.2f}%"
     )
 
-    descricao = material.data["descricao"]
+    if peso_final > peso_frango:
+        st.warning(
+            "O peso final é maior que o peso inicial. "
+            "Confira as pesagens e os ingredientes adicionados."
+        )
+else:
+    st.info(
+        "Informe o peso final do frango pronto "
+        "para calcular o rendimento."
+    )
 
-    if quantidade < 1:
-        st.write(f"{descricao}: {quantidade * 1000:.2f} g")
+st.subheader("Materiais necessários")
+
+for item in itens:
+    codigo = item["material_codigo"]
+    material = materiais.get(codigo)
+
+    if material is None:
+        st.error(f"Material {codigo} não encontrado no cadastro.")
+        st.stop()
+
+    descricao = material["descricao"]
+    unidade = material["unidade"]
+    tipo = item.get("tipo_consumo") or "proporcional"
+    quantidade_base = float(item["quantidade"])
+
+    if tipo == "proporcional":
+        quantidade = quantidade_base * fator
+
+    elif tipo == "fixo":
+        quantidade = quantidade_base
+
+    elif tipo == "variavel":
+        quantidade = st.number_input(
+            f"Quantidade utilizada — {descricao} ({unidade})",
+            min_value=0.0,
+            value=quantidade_base,
+            step=1.0 if unidade == "un" else 0.001,
+            format="%.0f" if unidade == "un" else "%.3f",
+            key=f"consumo_variavel_{codigo}"
+        )
+
     else:
-        st.write(f"{descricao}: {quantidade:.3f} kg")
+        st.error(
+            f"Tipo de consumo inválido para {descricao}: {tipo}"
+        )
+        st.stop()
+
+    if tipo != "variavel":
+        if unidade == "kg" and quantidade < 1:
+            st.write(
+                f"{descricao}: {quantidade * 1000:.2f} g"
+            )
+        else:
+            st.write(
+                f"{descricao}: {quantidade:.3f} {unidade}"
+            )
