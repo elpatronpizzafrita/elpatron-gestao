@@ -70,7 +70,7 @@ with aba_novo:
 
     if st.button(
         "Criar recebimento",
-        type="primary"
+        type="primary",
     ):
         try:            
             recebimento = criar_recebimento(
@@ -78,7 +78,7 @@ with aba_novo:
                 data_recebimento,
                 numero_documento,
                 observacoes,
-                frete_total=frete_total
+                frete_total=frete_total,
             )
             
             st.session_state["recebimento_atual"] = (
