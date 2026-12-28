@@ -419,17 +419,17 @@ with aba_historico:
 
     recebimentos = listar_recebimentos()
 
-# Relaciona o ID do fornecedor ao nome cadastrado
-fornecedores_historico = listar_fornecedores(apenas_ativos=False)
+    # Relaciona o ID do fornecedor ao nome cadastrado
+    fornecedores_historico = listar_fornecedores(apenas_ativos=False)
 
-mapa_fornecedores = {
-    str(f["id"]): (
-        f.get("nome_fantasia")
-        or f.get("nome")
-        or f"Fornecedor {f['id']}"
-    )
-    for f in fornecedores_historico
-}
+    mapa_fornecedores = {
+        str(f["id"]): (
+            f.get("nome_fantasia")
+            or f.get("nome")
+            or f"Fornecedor {f['id']}"
+        )
+        for f in fornecedores_historico
+    }
 
     if not recebimentos:
         st.info("Nenhum recebimento registrado.")
@@ -442,7 +442,10 @@ mapa_fornecedores = {
             linhas_historico.append({
                 "Nº": r.get("id"),
                 "Data": r.get("data_recebimento"),
-                "Fornecedor (ID)": r.get("fornecedor_id"),
+                "Fornecedor": mapa_fornecedores.get(
+                    str(r.get("fornecedor_id")),
+                    f"Fornecedor {r.get('fornecedor_id')}"
+                ),
                 "NF / Documento": r.get("numero_documento") or "—",
                 "Frete (R$)": float(r.get("frete_total") or 0),
                 "Status": r.get("status", "—").capitalize()
