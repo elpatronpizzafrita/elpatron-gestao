@@ -161,12 +161,7 @@ with aba_novo:
                 observacoes_item = st.text_area(
                     "Observações do item"
                 )
-
-                adicionar = st.form_submit_button(
-                    "Adicionar material",
-                    type="primary"
-                )
-
+            
                 adicionar = st.form_submit_button(
                     "Adicionar material",
                     type="primary"
