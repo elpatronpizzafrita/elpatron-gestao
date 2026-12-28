@@ -195,40 +195,39 @@ with aba_novo:
 
         itens = listar_itens_recebimento(
             recebimento_id
-        )
-        
+        )        
+
         if itens:
             tabela = pd.DataFrame(itens)
 
             recebimento_salvo = obter_recebimento(recebimento_id)
+
             frete = Decimal(
                 str(recebimento_salvo["frete_total"] or 0)
-            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-
-            valores = [
-                (
-                    Decimal(str(item["quantidade"]))
-                    * Decimal(str(item["preco_unitario"]))
-                )
-                for item in itens
-            ]
-
-            subtotal = sum(valores, Decimal("0"))
-            subtotal = subtotal.quantize(
+            ).quantize(
                 Decimal("0.01"),
                 rounding=ROUND_HALF_UP
             )
 
-            if subtotal > 0:
-                rateios = []
-                frete_distribuido = Decimal("0.00")
+            # Usa o valor total registrado no Supabase
+            valores = [
+                Decimal(str(item["valor_total"]))
+                for item in itens
+            ]
 
+            subtotal = sum(valores, Decimal("0.00"))
+
+            # Rateio proporcional do frete
+            rateios = []
+            frete_distribuido = Decimal("0.00")
+
+            if subtotal > 0:
                 for i, valor in enumerate(valores):
                     if i == len(valores) - 1:
                         parcela = frete - frete_distribuido
                     else:
                         parcela = (
-                            frete * valor / sum(valores)
+                            frete * valor / subtotal
                         ).quantize(
                             Decimal("0.01"),
                             rounding=ROUND_HALF_UP
@@ -267,8 +266,8 @@ with aba_novo:
                     with col_info:
                         st.write(
                             f"**{item['material_codigo']}** — "
-                            f"{item['quantidade']} un. — "
-                            f"R$ {item['preco_unitario']} / unidade"
+                            f"{item['quantidade']} — "
+                            f"Total: R$ {float(item['valor_total']):.2f}"
                         )
 
                     with col_acao:
