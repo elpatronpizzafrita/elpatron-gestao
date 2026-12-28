@@ -138,15 +138,15 @@ with aba_novo:
                     step=0.001,
                     format="%.3f"
                 )
+                
+                valor_total = st.number_input(
+                    "Valor total do material (R$)",
+                    min_value=0.0,
+                    value=0.0,
+                    step=0.01,
+                    format="%.2f"
+                )
 
-            valor_total = st.number_input(
-                "Valor total do material (R$)",
-                min_value=0.0,
-                value=0.0,
-                step=0.01,
-                format="%.2f"
-            )
-            
                 lote = st.text_input("Lote (opcional)")
 
                 informar_validade = st.checkbox(
@@ -160,6 +160,11 @@ with aba_novo:
 
                 observacoes_item = st.text_area(
                     "Observações do item"
+                )
+
+                adicionar = st.form_submit_button(
+                    "Adicionar material",
+                    type="primary"
                 )
 
                 adicionar = st.form_submit_button(
