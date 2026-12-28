@@ -415,6 +415,12 @@ with aba_novo:
         )
 
 with aba_historico:
+    materiais_historico = listar_materiais_teste()
+
+    mapa_materiais = {
+        str(material["codigo"]): material["descricao"]
+        for material in materiais_historico
+    }
     st.subheader("Histórico de recebimentos")
 
     recebimentos = listar_recebimentos()
