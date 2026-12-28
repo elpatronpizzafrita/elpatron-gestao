@@ -1,3 +1,353 @@
+import streamlit as st
+import pandas as pd
+
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
+
+from database_supabase import listar_materiais_teste
+from fornecedores_db import listar_fornecedores
+
+from recebimentos_db import (
+    criar_recebimento,
+    adicionar_item_recebimento,
+    listar_recebimentos,
+    listar_itens_recebimento,
+    obter_recebimento,
+    confirmar_recebimento
+)
+
+st.title("📥 Recebimento de Materiais")
+
+if st.session_state.get("sessao_supabase") is None:
+    st.warning("Faça login para acessar esta página.")
+    st.stop()
+
+aba_novo, aba_historico = st.tabs([
+    "Novo recebimento",
+    "Histórico"
+])
+
+with aba_novo:
+    st.subheader("Dados do recebimento")
+
+    fornecedores = listar_fornecedores(apenas_ativos=True)
+
+    if not fornecedores:
+        st.warning(
+            "Cadastre um fornecedor antes de iniciar."
+        )
+        st.stop()
+
+    mapa_fornecedores = {
+        f["id"]: f["nome"] for f in fornecedores
+    }
+
+    fornecedor_id = st.selectbox(
+        "Fornecedor",
+        options=list(mapa_fornecedores),
+        format_func=lambda x: mapa_fornecedores[x]
+    )
+
+    data_recebimento = st.date_input(
+        "Data do recebimento",
+        value=date.today()
+    )
+
+    numero_documento = st.text_input(
+        "Número da nota ou comprovante (opcional)"
+    )
+    frete_total = st.number_input(
+        "Frete total da compra (R$)",
+        min_value=0.0,
+        value=0.0,
+        step=0.01,
+        format="%.2f"
+    )
+
+    observacoes = st.text_area(
+        "Observações (opcional)"
+    )
+
+    if st.button(
+        "Criar recebimento",
+        type="primary"
+    ):
+        try:            
+            recebimento = criar_recebimento(
+                fornecedor_id,
+                data_recebimento,
+                numero_documento,
+                observacoes,
+                frete_total=frete_total
+            )
+            
+            st.session_state["recebimento_atual"] = (
+                recebimento["id"]
+            )
+
+            st.success(
+                f"Recebimento nº {recebimento['id']} "
+                "criado como rascunho."
+            )
+
+        except Exception as erro:
+            st.error(f"Erro ao criar: {erro}")
+
+    recebimento_id = st.session_state.get(
+        "recebimento_atual"
+    )
+
+    if recebimento_id:
+        st.divider()
+        st.subheader(
+            f"Itens do recebimento nº {recebimento_id}"
+        )
+
+        materiais = listar_materiais_teste()
+        materiais = [
+            m for m in materiais if m["ativo"]
+        ]
+
+        mapa_materiais = {
+            m["codigo"]: m for m in materiais
+        }
+
+        status_atual = obter_recebimento(recebimento_id)["status"]
+        if status_atual != "rascunho":
+            st.info("Recebimento confirmado: inclusão de materiais bloqueada.")
+        elif not mapa_materiais:
+            st.warning("Nenhum material ativo cadastrado.")
+        else:
+            
+            codigo = st.selectbox(
+                "Material",
+                options=list(mapa_materiais),
+                format_func=lambda x: (
+                    f"{x} — {mapa_materiais[x]['descricao']}"
+                ),
+                key="material_recebimento"
+            )
+
+            unidade = mapa_materiais[codigo]["unidade"]
+
+            st.caption(
+                f"Unidade cadastrada: {unidade}"
+            )
+
+            with st.form("adicionar_item"):
+                quantidade = st.number_input(
+                    f"Quantidade ({unidade})",
+                    min_value=0.001,
+                    value=1.0,
+                    step=0.001,
+                    format="%.3f"
+                )
+
+                preco_unitario = st.number_input(
+                    f"Preço unitário (R$/{unidade})",
+                    min_value=0.0,
+                    value=0.0,
+                    step=0.01,
+                    format="%.4f"
+                )
+
+                lote = st.text_input("Lote (opcional)")
+
+                informar_validade = st.checkbox(
+                    "Informar validade"
+                )
+
+                validade = (
+                    st.date_input("Validade")
+                    if informar_validade else None
+                )
+
+                observacoes_item = st.text_area(
+                    "Observações do item"
+                )
+
+                adicionar = st.form_submit_button(
+                    "Adicionar material",
+                    type="primary"
+                )
+
+            if adicionar:
+                try:
+                    adicionar_item_recebimento(
+                        recebimento_id,
+                        codigo,
+                        quantidade,
+                        preco_unitario,
+                        lote,
+                        validade,
+                        observacoes_item
+                    )
+
+                    st.success("Material adicionado.")
+                    st.rerun()
+
+                except Exception as erro:
+                    st.error(
+                        f"Erro ao adicionar: {erro}"
+                    )
+
+        itens = listar_itens_recebimento(
+            recebimento_id
+        )
+        
+        if itens:
+            tabela = pd.DataFrame(itens)
+
+            recebimento_salvo = obter_recebimento(recebimento_id)
+            frete = Decimal(
+                str(recebimento_salvo["frete_total"] or 0)
+            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+            valores = [
+                (
+                    Decimal(str(item["quantidade"]))
+                    * Decimal(str(item["preco_unitario"]))
+                )
+                for item in itens
+            ]
+
+            subtotal = sum(valores, Decimal("0"))
+            subtotal = subtotal.quantize(
+                Decimal("0.01"),
+                rounding=ROUND_HALF_UP
+            )
+
+            if subtotal > 0:
+                rateios = []
+                frete_distribuido = Decimal("0.00")
+
+                for i, valor in enumerate(valores):
+                    if i == len(valores) - 1:
+                        parcela = frete - frete_distribuido
+                    else:
+                        parcela = (
+                            frete * valor / sum(valores)
+                        ).quantize(
+                            Decimal("0.01"),
+                            rounding=ROUND_HALF_UP
+                        )
+                        frete_distribuido += parcela
+
+                    rateios.append(parcela)
+            else:
+                rateios = [
+                    Decimal("0.00") for _ in valores
+                ]
+
+            tabela["Total (R$)"] = [
+                float(v) for v in valores
+            ]
+
+            tabela["Frete rateado (R$)"] = [
+                float(v) for v in rateios
+            ]
+
+            tabela["Custo com frete (R$)"] = [
+                float(valor + rateio)
+                for valor, rateio in zip(valores, rateios)
+            ]
+
+            st.subheader("Materiais e custos")
+
+            st.dataframe(
+                tabela[[
+                    "material_codigo",
+                    "quantidade",
+                    "preco_unitario",
+                    "Total (R$)",
+                    "Frete rateado (R$)",
+                    "Custo com frete (R$)"
+                ]],
+                hide_index=True,
+                use_container_width=True
+            )
+
+            st.subheader("Resumo financeiro")
+
+            total_geral = subtotal + frete
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Subtotal dos materiais",
+                f"R$ {subtotal:,.2f}"
+            )
+
+            col2.metric(
+                "Frete",
+                f"R$ {frete:,.2f}"
+            )
+
+            col3.metric(
+                "Total geral",
+                f"R$ {total_geral:,.2f}"
+            )
+
+        recebimento_status = obter_recebimento(recebimento_id)["status"]
+
+        if recebimento_status == "rascunho":
+            st.info("Confira os materiais, quantidades, preços e frete antes de confirmar.")
+
+            if itens:
+                conferencia = st.checkbox(
+                    "Conferi os materiais, quantidades, preços e frete deste recebimento.",
+                    key=f"conferencia_{recebimento_id}"
+                )
+
+                if st.button(
+                    "Confirmar recebimento",
+                    type="primary",
+                    disabled=not conferencia,
+                    key=f"confirmar_{recebimento_id}"
+                ):
+                    try:
+                        confirmar_recebimento(recebimento_id)
+                        st.session_state["recebimento_atual"] = None
+                        st.session_state["recebimento_confirmado"] = recebimento_id
+                        st.rerun()
+                    except Exception as erro:
+                        st.error(f"Não foi possível confirmar: {erro}")
+            else:
+                st.warning("Adicione pelo menos um material antes de confirmar.")
+        else:
+            st.success("Este recebimento já está confirmado.")
+
+    confirmado_agora = st.session_state.pop("recebimento_confirmado", None)
+    if confirmado_agora is not None:
+        st.success(
+            f"Recebimento nº {confirmado_agora} confirmado! "
+            "Entradas de estoque registradas."
+        )
+
+with aba_historico:
+    st.subheader("Histórico de recebimentos")
+
+    recebimentos = listar_recebimentos()
+
+    if not recebimentos:
+        st.info("Nenhum recebimento registrado.")
+
+    else:
+        st.dataframe(
+            pd.DataFrame(recebimentos),
+            hide_index=True,
+            use_container_width=True
+        )
+
+        st.divider()
+        st.subheader("Consultar recebimento")
+
+        mapa_recebimentos = {
+            r["id"]: r for r in recebimentos
+        }
+
+        recebimento_selecionado = st.selectbox(
+            "Selecione o recebimento",
             options=list(mapa_recebimentos),
             format_func=lambda x: (
                 f"Nº {x} — "
@@ -35,4 +385,4 @@
                     "utilize a aba Novo recebimento enquanto estiver trabalhando nele."
                 )
             else:
-                st.success("Recebimento confirmado. Histórico disponível para consulta.")
+                st.success("Recebimento confirmado. Histórico disponível para con
