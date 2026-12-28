@@ -169,9 +169,10 @@ with aba_novo:
 
             if adicionar:
                 try:
-                    preco_unitario = (
+                    preco_unitario = float(
                         Decimal(str(valor_total)) /
                         Decimal(str(quantidade))
+                        
                     )
                     adicionar_item_recebimento(
                         recebimento_id,
