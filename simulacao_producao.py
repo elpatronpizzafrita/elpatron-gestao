@@ -45,16 +45,16 @@ try:
         for material in (materiais_resposta.data or [])
     }
 
-movimentacoes_resposta = (
-    cliente.table("movimentacoes_estoque")
-    .select("material_codigo, tipo, quantidade, custo_unitario, criado_em, id")
-    .in_("material_codigo", codigos)
-    .order("criado_em")
-    .order("id")
-    .execute()
-)
-
-movimentacoes = movimentacoes_resposta.data or []
+    movimentacoes_resposta = (
+        cliente.table("movimentacoes_estoque")
+        .select("material_codigo, tipo, quantidade, custo_unitario, criado_em, id")
+        .in_("material_codigo", codigos)
+        .order("criado_em")
+        .order("id")
+        .execute()
+    )
+    
+    movimentacoes = movimentacoes_resposta.data or []
 
 except Exception as erro:
     st.error(f"Erro ao consultar a ficha técnica: {erro}")
