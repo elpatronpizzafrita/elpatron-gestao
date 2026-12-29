@@ -184,6 +184,37 @@ for item in itens:
         )
         st.stop()
 
+    # Consulta o saldo e o custo médio do material
+    custo_info = custos_materiais.get(str(codigo))
+
+    if custo_info is None:
+        st.error(f"Material {descricao} sem histórico de estoque.")
+        st.stop()
+
+    saldo = float(custo_info["saldo"])
+    custo_medio = float(custo_info["custo_medio"])
+
+    # Verifica disponibilidade
+    if quantidade > saldo:
+        estoque_suficiente = False
+        st.warning(
+            f"Estoque insuficiente: {descricao}. "
+            f"Necessário: {quantidade:.3f} {unidade}. "
+            f"Disponível: {saldo:.3f} {unidade}."
+        )
+
+    # Calcula custo do material
+    custo_material = quantidade * custo_medio
+    custo_total_lote += custo_material
+
+    dados_custeio.append({
+        "Material": descricao,
+        "Quantidade": round(quantidade, 3),
+        "Unidade": unidade,
+        "Custo médio (R$)": round(custo_medio, 4),
+        "Custo total (R$)": round(custo_material, 2)
+    })
+    
     if tipo != "variavel":
         if unidade == "kg" and quantidade < 1:
             st.write(
