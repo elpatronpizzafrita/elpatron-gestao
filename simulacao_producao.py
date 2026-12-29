@@ -245,10 +245,10 @@ if peso_final > 0:
         "Custo do PI por kg",
         f"R$ {custo_por_kg:.2f}"
     )
- else:
-     st.warning(
-         "Informe o peso final produzido "
-         "para calcular o custo por kg."
+else:
+    st.warning(
+        "Informe o peso final produzido "
+        "para calcular o custo por kg."
     )
 
 if not estoque_suficiente:
