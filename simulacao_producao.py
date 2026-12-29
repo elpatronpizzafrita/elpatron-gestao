@@ -44,7 +44,17 @@ try:
         material["codigo"]: material
         for material in (materiais_resposta.data or [])
     }
-   
+
+    custos_resposta = (
+        cliente.rpc("consultar_custo_medio_estoque")
+        .execute()
+    )
+
+    custos_materiais = {
+        str(item["material_codigo"]): item
+        for item in (custos_resposta.data or [])
+    }
+
 except Exception as erro:
     st.error(f"Erro ao consultar a ficha técnica: {erro}")
     st.stop()
