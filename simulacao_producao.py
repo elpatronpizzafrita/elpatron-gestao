@@ -144,7 +144,12 @@ else:
 
 st.subheader("Materiais necessários")
 
+custo_total_lote = 0.0
+dados_custeio = []
+estoque_suficiente = True
+
 for item in itens:
+    
     codigo = item["material_codigo"]
     material = materiais.get(codigo)
 
