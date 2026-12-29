@@ -224,35 +224,35 @@ for item in itens:
             st.write(
                 f"{descricao}: {quantidade:.3f} {unidade}"
             )
-    st.divider()
-    st.subheader("💰 Custo da Produção")
+st.divider()
+st.subheader("💰 Custo da Produção")
 
-    st.dataframe(
-        dados_custeio,
-        use_container_width=True,
-        hide_index=True
-     )
+st.dataframe(
+    dados_custeio,
+    use_container_width=True,
+    hide_index=True
+)
 
-    st.metric(
-        "Custo total do lote",
-        f"R$ {custo_total_lote:.2f}"
-     )
+st.metric(
+    "Custo total do lote",
+    f"R$ {custo_total_lote:.2f}"
+)
 
-    if peso_final > 0:
-        custo_por_kg = custo_total_lote / peso_final
+if peso_final > 0:
+    custo_por_kg = custo_total_lote / peso_final
 
     st.metric(
         "Custo do PI por kg",
         f"R$ {custo_por_kg:.2f}"
     )
-    else:
-    st.warning(
-        "Informe o peso final produzido "
-        "para calcular o custo por kg."
+ else:
+     st.warning(
+         "Informe o peso final produzido "
+         "para calcular o custo por kg."
     )
 
-    if not estoque_suficiente:
-        st.error(
+if not estoque_suficiente:
+    st.error(
         "Existem materiais com estoque insuficiente. "
         "A produção não poderá ser finalizada."
     )
