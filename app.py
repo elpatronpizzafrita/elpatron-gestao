@@ -6,7 +6,6 @@ st.set_page_config(
     page_title="El Patrón | Gestão",
     page_icon="📦",
     layout="wide"
-    
 )
 
 if "sessao_supabase" not in st.session_state:
@@ -39,7 +38,7 @@ if st.session_state["sessao_supabase"] is None:
             )
 
     st.stop()
-    
+
 paginas = [
     st.Page(
         "cadastro_materiais.py",
@@ -63,11 +62,17 @@ paginas = [
         icon="📊"
     ),
     st.Page(
+        "fichas_tecnicas.py",
+        title="Fichas técnicas",
+        icon="📋"
+    ),
+    st.Page(
         "simulacao_producao.py",
         title="Simulação de Produção",
         icon="🧪",
     ),
 ]
+
 navegacao = st.navigation(
     paginas,
     position="sidebar"
