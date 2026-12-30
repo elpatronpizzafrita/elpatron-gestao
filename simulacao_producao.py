@@ -53,6 +53,105 @@ def carregar_dados(cliente, usuario_id):
     return {int(f['id']):f for f in fichas}, {int(o['id']):o for o in ordens}, produtos
 
 
+def numero(x, casas=3):
+    if x is None:
+        return '—'
+    return f'{dec(x):,.{casas}f}'.replace(',', '#').replace('.', ',').replace('#', '.')
+
+
+def data_br(x):
+    if not x:
+        return '—'
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        return datetime.fromisoformat(x.replace('Z','+00:00')).astimezone(ZoneInfo('America/Sao_Paulo')).strftime('%d/%m/%Y %H:%M:%S')
+    except Exception:
+        return str(x)
+
+
+def historico(cliente, uid):
+    st.subheader('Histórico de ordens de produção')
+    situacoes={'Todos':None,'Rascunhos':'rascunho','Confirmadas':'confirmada','Canceladas':'cancelada'}
+    a,b=st.columns(2)
+    filtro=a.selectbox('Situação',list(situacoes),key='pi_hist_filtro')
+    pagina=int(b.number_input('Página (até 50 ordens)',min_value=1,value=1,step=1,key='pi_hist_pagina'))
+    try:
+        consulta=cliente.table('ordens_producao').select(
+            'id,produto_codigo,ficha_tecnica_id,quantidade_referencia,quantidade_produzida,status,criado_em,confirmado_em,cancelado_em,motivo_cancelamento,custo_total,custo_unitario'
+        ).eq('usuario_id',uid)
+        if situacoes[filtro]:
+            consulta=consulta.eq('status',situacoes[filtro])
+        ordens=consulta.order('id',desc=True).range((pagina-1)*50,pagina*50-1).execute().data or []
+        if not ordens:
+            st.info('Nenhuma ordem nesta página.')
+            return
+        codigos=sorted({str(o['produto_codigo']) for o in ordens})
+        produtos={str(m['codigo']):m for m in cliente.table('materiais').select('codigo,descricao,unidade').in_('codigo',codigos).execute().data or []}
+        nomes={'rascunho':'Rascunho','confirmada':'Confirmada','cancelada':'Cancelada'}
+        def nome(o):
+            return produtos.get(str(o['produto_codigo']),{}).get('descricao',str(o['produto_codigo']))
+        dados=[{'OP':o['id'],'Produto':nome(o),'Status':nomes.get(o['status'],o['status']),
+                'Criada em':data_br(o['criado_em']),'Produção':numero(o['quantidade_produzida']),
+                'Unidade':produtos.get(str(o['produto_codigo']),{}).get('unidade','—'),
+                'Custo total':brl(dec(o['custo_total']),4) if o['custo_total'] is not None else '—'}
+               for o in ordens]
+        st.dataframe(dados,width='stretch',hide_index=True)
+        por_id={int(o['id']):o for o in ordens}
+        escolhido=st.selectbox('Consultar ordem',list(por_id),format_func=lambda id_:f'OP {id_} — {nome(por_id[id_])}',key='pi_hist_ordem')
+        o=por_id[escolhido]
+        st.subheader(f'OP {escolhido} — {nome(o)}')
+        st.write(f"Status: **{nomes.get(o['status'],o['status'])}**")
+        st.caption(f"Ficha técnica {o['ficha_tecnica_id']} | Criada em {data_br(o['criado_em'])}")
+        a,b,c=st.columns(3)
+        a.metric('Quantidade de referência',numero(o['quantidade_referencia']))
+        b.metric('Quantidade produzida',numero(o['quantidade_produzida']))
+        c.metric('Custo do lote',brl(dec(o['custo_total']),4) if o['custo_total'] is not None else '—')
+        if o['status']=='confirmada':
+            st.caption(f"Confirmada em {data_br(o['confirmado_em'])} | Custo por unidade: {brl(dec(o['custo_unitario']),4) if o['custo_unitario'] is not None else '—'}")
+        if o['status']=='cancelada':
+            st.write(f"Cancelada em: {data_br(o['cancelado_em'])}")
+            st.write(f"Motivo: {o['motivo_cancelamento'] or 'Não registrado'}")
+        itens=cliente.table('ordem_producao_itens').select('material_codigo,quantidade,custo_unitario').eq('ordem_producao_id',escolhido).order('material_codigo').execute().data or []
+        if itens:
+            codigos=[str(i['material_codigo']) for i in itens]
+            mats={str(m['codigo']):m for m in cliente.table('materiais').select('codigo,descricao,unidade').in_('codigo',codigos).execute().data or []}
+            detalhes=[]
+            for i in itens:
+                m=mats.get(str(i['material_codigo']),{})
+                q=dec(i['quantidade'])
+                cu=dec(i['custo_unitario']) if i['custo_unitario'] is not None else None
+                detalhes.append({'Material':m.get('descricao',i['material_codigo']),
+                    'Quantidade':numero(q,0 if m.get('unidade')=='un' and q==q.to_integral_value() else 6),
+                    'Unidade':m.get('unidade','—'),'Custo unitário':brl(cu,4) if cu is not None else '—',
+                    'Custo apropriado':brl(arred(q*cu,Q4),4) if cu is not None else ('R$ 0,0000' if o['status']=='confirmada' and q==0 else '—')})
+            st.dataframe(detalhes,width='stretch',hide_index=True)
+        else:
+            st.info('Nenhum material cadastrado nesta OP.')
+    except Exception as exc:
+        st.error(f'Não foi possível consultar o histórico: {erro_seguro(exc)}')
+        return
+
+    if o['status']=='rascunho':
+        with st.expander('Cancelar rascunho'):
+            st.warning('O cancelamento preserva a OP e seus itens. Não movimenta estoque e não pode ser desfeito.')
+            with st.form(f'pi_cancelar_form_{escolhido}'):
+                motivo=st.text_area('Motivo do cancelamento',max_chars=300)
+                autoriza=st.checkbox('Autorizo o cancelamento definitivo deste rascunho.')
+                cancelar=st.form_submit_button('Cancelar ordem')
+            if cancelar:
+                if not autoriza or not motivo.strip():
+                    st.error('Informe o motivo e autorize o cancelamento.')
+                else:
+                    try:
+                        cliente.rpc('cancelar_rascunho_producao',{'p_ordem_id':escolhido,'p_motivo':motivo.strip()}).execute()
+                    except Exception as exc:
+                        st.error(f'Não foi possível cancelar: {erro_seguro(exc)}. Consulte o status antes de tentar novamente.')
+                    else:
+                        st.session_state['pi_flash']=f'OP {escolhido} cancelada. Nenhuma movimentação de estoque realizada.'
+                        st.rerun()
+
+
 def main():
     st.title('🧪 EL PATRÓN — Produção de PI')
     if habilitada():
@@ -69,6 +168,14 @@ def main():
             st.error('Entre no sistema para usar a produção.')
             st.stop()
         uid=str(user.id)
+    except Exception as exc:
+        st.error(f'Erro ao consultar produção: {erro_seguro(exc)}')
+        st.stop()
+    aba=st.radio('Área', ['Produção','Histórico'], horizontal=True, label_visibility='collapsed',key='pi_area')
+    if aba=='Histórico':
+        historico(cliente,uid)
+        return
+    try:
         fichas,ordens,produtos=carregar_dados(cliente,uid)
     except Exception as exc:
         st.error(f'Erro ao consultar produção: {erro_seguro(exc)}')
@@ -132,10 +239,10 @@ def main():
     final=q_prod if q_prod>0 else None
     if final is not None and unidade_pi==mat_ref['unidade']:
         x,y=st.columns(2)
-        x.metric('Rendimento real do lote',f'{final/q_ref*100:.2f}%')
+        x.metric('Rendimento sobre a referência',numero(final/q_ref*100,2)+'%')
         dif=q_ref-final
-        rotulo = ('Perda líquida de massa' if dif>=0 else 'Ganho líquido de massa') if unidade_pi in ('kg','g') else ('Redução de quantidade' if dif>=0 else 'Aumento de quantidade')
-        y.metric(rotulo,f'{abs(dif):.3f} {unidade_pi}')
+        rotulo = 'Redução em relação à referência' if dif>=0 else 'Aumento em relação à referência'
+        y.metric(rotulo,f'{numero(abs(dif))} {unidade_pi}')
         if final>q_ref:
             st.warning('A quantidade final supera a referência. Confira as pesagens e os ingredientes adicionados.')
     elif final is None:
@@ -184,9 +291,11 @@ def main():
             subtotal=q*custo;custo_total+=subtotal
             if q>saldo: estoque_ok=False;situacao='Estoque insuficiente'
             else: situacao='Disponível'
-        dados.append({'Material':m['descricao'],'Quantidade':float(q),'Unidade':m['unidade'],'Saldo':float(saldo) if saldo is not None else None,
-            'Custo médio (R$)':float(custo) if custo is not None else None,'Custo estimado (R$)':float(arred(subtotal,Q4)) if subtotal is not None else None,'Situação':situacao})
-    st.dataframe(dados,use_container_width=True,hide_index=True)
+        casas=0 if m['unidade']=='un' and q==q.to_integral_value() else 6
+        dados.append({'Material':m['descricao'],'Quantidade':numero(q,casas),'Unidade':m['unidade'],
+            'Saldo':numero(saldo,0 if saldo is not None and m['unidade']=='un' and saldo==saldo.to_integral_value() else 6),
+            'Custo médio (R$)':numero(custo,4),'Custo estimado (R$)':numero(arred(subtotal,Q4),4) if subtotal is not None else '—','Situação':situacao})
+    st.dataframe(dados,width="stretch",hide_index=True)
     st.subheader('Custo estimado')
     if custo_ok:
         total=arred(custo_total,Q4)
@@ -219,7 +328,9 @@ def main():
         conf=st.checkbox('Conferi as quantidades e autorizo a movimentação de estoque desta ordem.',key=chave+'_autorizar')
         if st.button('Confirmar produção',type='primary',disabled=not conf,key=chave+'_confirmar'):
             try:
-                cliente.rpc('confirmar_producao',{'p_ordem_id':ordem_id}).execute()
+                cliente.rpc('confirmar_producao_conferida',{'p_ordem_id':ordem_id,
+                    'p_quantidade_referencia':float(q_ref),'p_quantidade_produzida':float(final),
+                    'p_consumos':{c:float(q) for c,q in quantidades.items()}}).execute()
             except Exception as exc:
                 st.error(f'Não foi possível confirmar a produção: {erro_seguro(exc)}. Atualize a página e confira o status antes de repetir.')
             else:
