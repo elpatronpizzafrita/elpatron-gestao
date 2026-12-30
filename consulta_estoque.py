@@ -1,55 +1,39 @@
+"""El Patrón — consulta de estoque e valorização, exclusivamente para leitura."""
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
+import unicodedata
+
 import streamlit as st
-import pandas as pd
+from database_supabase import conectar_supabase
 
-from estoque_db import consultar_saldos_estoque
-from database_supabase import listar_materiais_teste
+GRUPOS = {
+    "010": "ME",
+    "020": "MP",
+    "030": "PA",
+    "140": "OPEX",
+    "180": "PI",
+}
+CAMPOS_MATERIAL = "codigo,descricao,unidade,grupo,ativo,controla_estoque"
+ZERO = Decimal("0")
 
-st.title("📦 Consulta de Estoque")
 
-try:
-    saldos = consultar_saldos_estoque()
-    materiais = listar_materiais_teste()
+def decimal_validado(valor):
+    """Não converte nulos, NaN ou valores inválidos para zero."""
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        d = Decimal(str(valor))
+        return d if d.is_finite() else None
+    except (InvalidOperation, TypeError, ValueError):
+        return None
 
-    if not saldos:
-        st.info("Nenhuma movimentação de estoque registrada.")
+
+def formatar_numero(valor, casas=None):
+    if valor is None:
+        return "—"
+    if casas is None:
+        texto = format(valor, ",f")
+        if "." in texto:
+            texto = texto.rstrip("0").rstrip(".")
     else:
-        df_saldos = pd.DataFrame(saldos)
-        df_materiais = pd.DataFrame(materiais)
-
-        if not df_materiais.empty:
-            df_materiais["codigo"] = df_materiais["codigo"].astype(str)
-            df_saldos["material_codigo"] = (
-                df_saldos["material_codigo"].astype(str)
-            )
-
-            df = df_saldos.merge(
-                df_materiais[
-                    ["codigo", "descricao", "unidade"]
-                ],
-                left_on="material_codigo",
-                right_on="codigo",
-                how="left"
-            )
-        else:
-            df = df_saldos.copy()
-            df["descricao"] = "Não encontrada"
-            df["unidade"] = ""
-
-        df = df.rename(
-            columns={
-                "material_codigo": "Código",
-                "descricao": "Descrição",
-                "unidade": "Unidade",
-                "saldo": "Saldo"
-            }
-        )
-
-        st.dataframe(
-            df[["Código", "Descrição", "Unidade", "Saldo"]],
-            hide_index=True,
-            use_container_width=True
-        )
-
-except Exception as erro:
-    st.error(f"Erro ao consultar estoque: {erro}")
-
+        with localcontext() as ctx:
+            ctx.prec = max(50, len(valor.as_tuple().digits) + casas + 4)
