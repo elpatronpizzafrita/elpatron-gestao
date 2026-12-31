@@ -357,8 +357,6 @@ def detalhes_ficha(cliente, f, materiais, uid):
     b.metric("Rendimento padrão", (numero_br(f["rendimento_padrao"]) + " " + m.get("unidade", ""))
              if f.get("rendimento_padrao") is not None else "—")
     c.metric("Revisão", revisao(f["versao"]))
-    if f.get("descricao"):
-        st.write(f["descricao"])
     itens = carregar_itens(cliente, f["id"])
     if itens:
         linhas = []
@@ -375,6 +373,9 @@ def detalhes_ficha(cliente, f, materiais, uid):
         st.dataframe(linhas, width="stretch", hide_index=True)
     else:
         st.info("Nenhum componente cadastrado nesta ficha.")
+    if f.get("descricao"):
+        with st.expander("Descrição e modo de preparo", expanded=False):
+            st.write(f["descricao"])
     st.caption(f"Elaborada em: {data_br(f.get('criado_em'))} · ID interno: {f['id']}")
     st.write(f"**Aprovação:** {data_br(f.get('aprovado_em'))}")
     if f.get("aprovado_por"):
