@@ -71,6 +71,11 @@ paginas = [
         title="Simulação de Produção",
         icon="🧪",
     ),
+        st.Page(
+        "custos_produtos.py",
+        title="Custos dos produtos",
+        icon="💰"
+    ),
 ]
 
 navegacao = st.navigation(
