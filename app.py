@@ -76,6 +76,11 @@ paginas = [
         title="Custos dos produtos",
         icon="💰"
     ),
+        st.Page(
+        "vendas.py",
+        title="Vendas",
+        icon="🧾"
+    ),
 ]
 
 navegacao = st.navigation(
