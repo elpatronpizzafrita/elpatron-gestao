@@ -1,4 +1,4 @@
-"""El Patrón — custo dos produtos acabados pela ficha técnica vigente."""
+"""El Patrón — custos e evolução de preços de PA, MP, ME e PI."""
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from datetime import datetime, date
 from zoneinfo import ZoneInfo
@@ -673,14 +673,443 @@ def area_historico(cliente, ficha):
     try:
         r = consultar_historico(cliente,ficha,inicio,fim,modo)
         mostrar_historico(r)
+        mostrar_impactos_pa(r)
     except Exception as exc:
         print(f"Histórico de custo PA: {type(exc).__name__}: {exc}", flush=True)
         st.error("Não foi possível consultar o histórico. Confira a conexão e atualize a consulta. "
                  "Nenhum valor final foi assumido.")
 
 
+# Consulta gerencial de materiais, sem dependência de uma ficha técnica de PA.
+GRUPOS_HIST_MAT = {"todos": "Todos — ME / MP / PI", "010": "010 — ME",
+                   "020": "020 — MP", "180": "180 — PI"}
+
+
+def validar_historico_materiais(r, grupo, inicio, fim, fornecedor=None):
+    esperados = lista_meses(inicio, fim)
+    if (not isinstance(r, dict) or r.get("grupo") != grupo
+        or r.get("fornecedor_id") != fornecedor
+        or r.get("mes_inicio") != inicio.isoformat() or r.get("mes_fim") != fim.isoformat()
+        or r.get("criterio") != "media_ponderada_entradas_mes_ou_ultima_anterior"
+        or r.get("timezone") != "America/Sao_Paulo"):
+        raise ValueError("Identificação do histórico de materiais incompatível.")
+    if not isinstance(r.get("materiais"), list) or not isinstance(r.get("fornecedores"), list):
+        raise ValueError("Catálogo de materiais inválido.")
+    fornecedores = set()
+    for f in r["fornecedores"]:
+        id_ = inteiro(f["id"])
+        if id_ == 0 or id_ in fornecedores or not isinstance(f["nome"], str):
+            raise ValueError("Fornecedor inválido ou repetido.")
+        fornecedores.add(id_)
+    if fornecedor is not None and fornecedor not in fornecedores:
+        raise ValueError("Fornecedor não está disponível para a consulta.")
+    codigos = set()
+    for material in r["materiais"]:
+        codigo = material["codigo"]
+        if not isinstance(codigo, str) or not codigo or codigo in codigos:
+            raise ValueError("Código de material inválido ou repetido.")
+        codigos.add(codigo)
+        if (material["grupo"] not in ("010", "020", "180")
+            or (grupo != "todos" and material["grupo"] != grupo)):
+            raise ValueError("Grupo de material incompatível.")
+        meses = material["meses"]
+        if not isinstance(meses, list) or len(meses) != len(esperados):
+            raise ValueError("Série de material incompleta.")
+        anterior = None
+        sit_anterior = None
+        for mes, esperado in zip(meses, esperados):
+            if data_iso(mes["mes"]) != esperado:
+                raise ValueError("Mês fora de sequência.")
+            limite = data_iso(mes["data_limite"])
+            if not esperado <= limite < mes_seguinte(esperado) or not isinstance(mes["mes_parcial"], bool):
+                raise ValueError("Limite mensal inválido.")
+            custo = decimal_banco(mes["custo_unitario"], opcional=True)
+            variacao = decimal_banco(mes["variacao_percentual"], opcional=True, nao_negativo=False)
+            situacao, origem = mes["situacao"], mes["origem"]
+            if situacao not in ("disponivel","estimado","sem_historico","entrada_mes_invalida","ultimo_custo_invalido"):
+                raise ValueError("Situação do custo inválida.")
+            if custo is None:
+                if origem is not None or situacao in ("disponivel","estimado"):
+                    raise ValueError("Custo ausente apresentado como disponível.")
+            elif ((situacao,origem) not in (("disponivel","media_ponderada_mes"),
+                        ("estimado","ultimo_custo_anterior"))):
+                raise ValueError("Origem do custo inválida.")
+            if (variacao is not None) != (custo is not None and anterior is not None and anterior > 0):
+                raise ValueError("Variação sem custos comparáveis.")
+            esperado_est = None if variacao is None else (
+                situacao == "estimado" or sit_anterior == "estimado")
+            if mes["variacao_estimada"] is not esperado_est:
+                raise ValueError("Variação estimada não identificada.")
+            entradas = mes["entradas_consideradas"]
+            total = inteiro(mes["total_entradas_mes"])
+            qtd = decimal_banco(mes["quantidade_entrada_mes"], opcional=True)
+            if not isinstance(entradas,list) or len(entradas) != (
+                total if total else int(situacao in ("estimado","ultimo_custo_invalido"))):
+                raise ValueError("Rastreabilidade mensal inconsistente.")
+            if situacao == "disponivel" and (total == 0 or qtd is None or qtd <= 0):
+                raise ValueError("Média mensal sem entradas válidas.")
+            if situacao == "entrada_mes_invalida" and (not total or qtd is not None):
+                raise ValueError("Entrada inválida apresentada com quantidade válida.")
+            if not total and qtd != 0:
+                raise ValueError("Quantidade mensal sem entrada.")
+            ids = set()
+            datas = []
+            for e in entradas:
+                id_ = inteiro(e["movimento_id"])
+                d = data_iso(e["data_entrada"])
+                if id_ == 0 or id_ in ids or d > limite or (d >= esperado) != bool(total):
+                    raise ValueError("Registro de origem duplicado ou fora do período.")
+                ids.add(id_)
+                datas.append(d)
+                if material["grupo"] == "180":
+                    if not e.get("ordem_producao_id") or e.get("recebimento_id") is not None:
+                        raise ValueError("Entrada de PI sem produção vinculada.")
+                elif (not e.get("recebimento_id") or e.get("ordem_producao_id") is not None
+                      or (fornecedor is not None and e.get("fornecedor_id") != fornecedor)):
+                    raise ValueError("Origem de compra incompatível.")
+                if situacao in ("disponivel","estimado"):
+                    if decimal_banco(e["quantidade"]) <= 0:
+                        raise ValueError("Quantidade de origem inválida.")
+                    decimal_banco(e["custo_unitario"])
+            if mes["ultima_data_entrada"] != (max(datas).isoformat() if datas else None):
+                raise ValueError("Data de origem inconsistente.")
+            anterior, sit_anterior = custo, situacao
+        p0 = decimal_banco(meses[0]["custo_unitario"], opcional=True)
+        p1 = decimal_banco(meses[-1]["custo_unitario"], opcional=True)
+        vp = decimal_banco(material["variacao_periodo_percentual"], opcional=True, nao_negativo=False)
+        if (vp is not None) != (len(meses)>1 and p0 is not None and p0>0 and p1 is not None):
+            raise ValueError("Variação do período incompatível.")
+    return r
+
+
+def consultar_historico_materiais(cliente, grupo, inicio, fim, fornecedor=None):
+    lista_meses(inicio, fim)
+    dados = cliente.rpc("consultar_evolucao_custos_materiais", {
+        "p_grupo":grupo,"p_mes_inicio":inicio.isoformat(),"p_mes_fim":fim.isoformat(),
+        "p_fornecedor_id":fornecedor,
+    }).execute().data
+    return validar_historico_materiais(dados,grupo,inicio,fim,fornecedor)
+
+
+def comparacao_material(m):
+    a,b = m["meses"][0],m["meses"][-1]
+    v = decimal_banco(m["variacao_periodo_percentual"],opcional=True,nao_negativo=False)
+    estimada = a["situacao"]=="estimado" or b["situacao"]=="estimado"
+    return v, estimada, a["mes_parcial"] or b["mes_parcial"]
+
+
+def classificar_materiais(materiais, ordem, incluir_estimadas):
+    """Ranking percentual somente com extremos comparáveis. Sem salto de lacunas
+    para a variação MENSAL; aqui a comparação explícita é início x fim."""
+    comparaveis, restantes = [], []
+    for m in materiais:
+        v,estimada,_ = comparacao_material(m)
+        if v is None or (estimada and not incluir_estimadas):
+            restantes.append(m)
+        else:
+            comparaveis.append(m)
+    if ordem=="Código":
+        return sorted(materiais,key=lambda m:m["codigo"])
+    return sorted(comparaveis,key=lambda m:(
+        -comparacao_material(m)[0] if ordem=="Maiores aumentos" else comparacao_material(m)[0],
+        m["codigo"])) + sorted(restantes,key=lambda m:m["codigo"])
+
+
+def tabela_ranking_materiais(materiais, incluir_estimadas=True):
+    linhas=[]
+    for m in materiais:
+        a,b=m["meses"][0],m["meses"][-1]
+        v,estimada,parcial=comparacao_material(m)
+        situacao=("Sem comparação" if v is None else
+                  "Comparação estimada" if estimada else "Custos observados")
+        if parcial:
+            situacao += " · mês parcial"
+        linhas.append({
+            "Código":m["codigo"],"Material":m["descricao"],"Grupo":GRUPOS.get(m["grupo"],m["grupo"]),
+            "Unidade":m["unidade"],"Custo inicial":brl(a["custo_unitario"]),
+            "Custo final":brl(b["custo_unitario"]),
+            "Variação do período":percentual_br(v) if incluir_estimadas or not estimada else "—",
+            "Comparação":situacao,"Cadastro":"Ativo" if m["ativo"] is True else "Inativo",
+        })
+    return linhas
+
+
+def tabela_mensal_material(meses):
+    return [{
+        "Mês":mes_br(m["mes"])+(" (parcial)" if m["mes_parcial"] else ""),
+        "Custo unitário":brl(m["custo_unitario"]),
+        "Variação mensal":percentual_br(m["variacao_percentual"])+(
+            " (estimada)" if m["variacao_estimada"] else ""),
+        "Origem":ORIGENS_HIST.get(m["origem"],"—"),
+        "Entradas":m["total_entradas_mes"],"Quantidade":numero_br(m["quantidade_entrada_mes"]),
+        "Última entrada":data_dia_br(m["ultima_data_entrada"]),
+        "Situação":SITUACOES_ITEM_HIST[m["situacao"]],
+    } for m in meses]
+
+
+def graficos_material(meses, unidade):
+    pontos=[]
+    segmento=0
+    anterior=False
+    dominio=[mes_br(m["mes"]) for m in meses]
+    for m in meses:
+        valor=m["custo_unitario"]
+        if valor is None:
+            anterior=False
+            continue
+        if not anterior:
+            segmento+=1
+        anterior=True
+        pontos.append({
+            "mes":mes_br(m["mes"]),"segmento":str(segmento),
+            "custo":float(decimal_banco(valor)),"custo_br":brl(valor),
+            "variacao":None if m["variacao_percentual"] is None else float(
+                decimal_banco(m["variacao_percentual"],nao_negativo=False)),
+            "variacao_br":percentual_br(m["variacao_percentual"])+(
+                " (estimada)" if m["variacao_estimada"] else ""),
+            "origem":ORIGENS_HIST.get(m["origem"],"—"),
+            "marcador":("Mês parcial" if m["mes_parcial"] else
+                        "Estimado" if m["situacao"]=="estimado" else "Observado")
+        })
+    if not pontos:
+        return None,None
+    x={"field":"mes","type":"ordinal","sort":dominio,"scale":{"domain":dominio},
+       "axis":{"labelAngle":-45 if len(dominio)>8 else 0},"title":"Mês"}
+    tooltip=[{"field":f,"type":"nominal","title":t} for f,t in [
+        ("mes","Mês"),("custo_br",f"Custo por {unidade}"),
+        ("variacao_br","Variação mensal"),("origem","Origem"),("marcador","Período")]]
+    linha={"height":280,"data":{"values":pontos},
+           "encoding":{"x":x,"y":{"field":"custo","type":"quantitative",
+                    "title":f"Custo por {unidade} (R$)","scale":{"zero":False}},
+                    "tooltip":tooltip},
+           "layer":[{"mark":{"type":"line","color":"#2563eb"},
+                     "encoding":{"detail":{"field":"segmento","type":"nominal"}}},
+                    {"mark":{"type":"point","filled":True,"size":70},
+                     "encoding":{"color":{"field":"marcador","type":"nominal",
+                         "scale":{"domain":["Observado","Estimado","Mês parcial"],
+                                  "range":["#2563eb","#d97706","#64748b"]}}}}]}
+    vars_=[p for p in pontos if p["variacao"] is not None]
+    barras=None if not vars_ else {
+        "height":200,"data":{"values":vars_},"mark":"bar",
+        "encoding":{"x":x,"y":{"field":"variacao","type":"quantitative","title":"Variação mensal (%)"},
+          "color":{"condition":[{"test":"datum.variacao > 0","value":"#b91c1c"},
+                                {"test":"datum.variacao < 0","value":"#15803d"}],"value":"#64748b"},
+          "tooltip":tooltip}}
+    return linha,barras
+
+
+def safe_num(valor, monetario=False):
+    try:
+        return brl(valor) if monetario else numero_br(valor)
+    except (ValueError,ArithmeticError):
+        return "Inválido"
+
+
+def tabela_entradas_material(mes, fornecedores):
+    return [{
+        "Movimentação":e["movimento_id"],"Data":data_dia_br(e["data_entrada"]),
+        "Recebimento":e.get("recebimento_id") or "—","Documento":e.get("documento") or "—",
+        "Fornecedor":fornecedores.get(e.get("fornecedor_id"),
+            f"Fornecedor #{e['fornecedor_id']}" if e.get("fornecedor_id") is not None else "—"),
+        "OP":e.get("ordem_producao_id") or "—",
+        "Quantidade":safe_num(e["quantidade"]),"Custo unitário":safe_num(e["custo_unitario"],True),
+    } for e in mes["entradas_consideradas"]]
+
+
+def area_materiais(cliente):
+    st.subheader("Evolução dos materiais")
+    hoje=datetime.now(ZoneInfo("America/Sao_Paulo")).date().replace(day=1)
+    opcoes=[]
+    cursor=date(2000,1,1)
+    while cursor<=hoje:
+        opcoes.append(cursor)
+        cursor=mes_seguinte(cursor)
+    a,b,c=st.columns([1,1,2])
+    inicio=a.selectbox("Mês inicial",opcoes,index=max(0,len(opcoes)-2),format_func=mes_br,key="mat_hist_inicio")
+    fim=b.selectbox("Mês final",opcoes,index=len(opcoes)-1,format_func=mes_br,key="mat_hist_fim")
+    grupo=c.selectbox("Grupo",list(GRUPOS_HIST_MAT),format_func=GRUPOS_HIST_MAT.get,key="mat_hist_grupo")
+    st.button("Atualizar consulta",key="mat_hist_atualizar")
+    try:
+        lista_meses(inicio,fim)
+        r=consultar_historico_materiais(cliente,grupo,inicio,fim)
+        fornecedores={f["id"]:f["nome"] for f in r["fornecedores"]}
+        if grupo in ("010","020"):
+            chave=f"mat_hist_fornecedor_{grupo}"
+            escolhas=[None]+list(fornecedores)
+            if st.session_state.get(chave) not in escolhas:
+                st.session_state.pop(chave,None)
+            fornecedor=st.selectbox("Fornecedor",escolhas,key=chave,
+                format_func=lambda f: "Todos" if f is None else fornecedores[f])
+            if fornecedor is not None:
+                r=consultar_historico_materiais(cliente,grupo,inicio,fim,fornecedor)
+                st.info("Custos de aquisição deste fornecedor, inclusive a última entrada anterior dele. "
+                        "Não representam o custo médio global do material.")
+        st.caption("MP/ME: custo de aquisição com frete rateado. PI: custo das produções confirmadas. "
+                   "Sem entrada no mês: último custo anterior (estimativa). Sem histórico: —. "
+                   "O período atual é parcial; o histórico pode mudar com lançamentos retroativos.")
+        a,b,c=st.columns([2,1,1])
+        busca=a.text_input("Pesquisar código ou descrição",key="mat_hist_busca").strip().casefold()
+        ordem=b.selectbox("Ordenar por",["Maiores aumentos","Maiores reduções","Código"],key="mat_hist_ordem")
+        filtro=c.selectbox("Variação do período",["Todas","Aumentos","Reduções","Sem comparação"],key="mat_hist_filtro")
+        incluir=st.checkbox("Incluir estimativas na comparação do período",value=False,key="mat_hist_estimativas")
+        encontrados=[m for m in r["materiais"] if not busca or busca in (
+            m["codigo"]+" "+str(m["descricao"])).casefold()]
+        def atende(m):
+            v,estimada,_=comparacao_material(m)
+            comparavel=v is not None and (incluir or not estimada)
+            return (filtro=="Todas" or (filtro=="Sem comparação" and not comparavel)
+                    or (comparavel and ((filtro=="Aumentos" and v>0) or
+                                        (filtro=="Reduções" and v<0))))
+        encontrados=[m for m in encontrados if atende(m)]
+        if not encontrados:
+            st.info("Nenhum material encontrado para o filtro.")
+            return
+        ordenados=classificar_materiais(encontrados,ordem,incluir)
+        elegiveis=[comparacao_material(m)[0] for m in ordenados if
+            comparacao_material(m)[0] is not None and (incluir or not comparacao_material(m)[1])]
+        a,b,c=st.columns(3)
+        a.metric("Materiais encontrados",len(ordenados))
+        b.metric("Com aumento no período",sum(v>0 for v in elegiveis))
+        c.metric("Com redução no período",sum(v<0 for v in elegiveis))
+        st.dataframe(tabela_ranking_materiais(ordenados,incluir),width="stretch",hide_index=True)
+        st.caption("Comparação entre o mês inicial e final; não soma porcentagens de meses. "
+                   "Não é um índice de inflação nem mede impacto financeiro sem a quantidade consumida.")
+        cats={m["codigo"]:m for m in encontrados}
+        chave=f"mat_hist_detalhe_{grupo}"
+        if st.session_state.get(chave) not in cats:
+            st.session_state.pop(chave,None)
+        codigo=st.selectbox("Detalhar material",[m["codigo"] for m in ordenados],key=chave,
+            format_func=lambda c:f"{c} — {cats[c]['descricao']} ({cats[c]['unidade']})")
+        m=cats[codigo]
+        st.subheader(m["descricao"])
+        st.dataframe(tabela_mensal_material(m["meses"]),width="stretch",hide_index=True)
+        linha,barras=graficos_material(m["meses"],m["unidade"])
+        if linha is None:
+            st.info("Sem histórico de custo para o material nesse período.")
+        else:
+            st.vega_lite_chart(spec=linha,use_container_width=True)
+            if barras:
+                st.vega_lite_chart(spec=barras,use_container_width=True)
+            else:
+                st.info("Sem dois meses consecutivos comparáveis.")
+        por_mes={x["mes"]:x for x in m["meses"]}
+        mes=st.selectbox("Rastrear entradas do mês",list(por_mes),index=len(por_mes)-1,
+            format_func=mes_br,key=f"mat_hist_registros_{codigo}_{inicio}_{fim}")
+        escolhido=por_mes[mes]
+        if escolhido["entradas_consideradas"]:
+            st.caption("Registros utilizados na média ou na estimativa, incluindo entradas inválidas se houver.")
+            st.dataframe(tabela_entradas_material(escolhido,fornecedores),width="stretch",hide_index=True)
+        else:
+            st.info("Nenhuma entrada anterior ou do mês disponível.")
+    except Exception as exc:
+        print(f"Histórico de materiais: {type(exc).__name__}: {exc}",flush=True)
+        st.error("Não foi possível consultar a evolução dos materiais. Confira o banco e tente novamente.")
+
+
+def decompor_impacto_pa(mes_inicial, mes_final):
+    """Análise gerencial sobre o retorno já validado, por unidade de PA.
+    Ordem da decomposição: preço primeiro, quantidade depois. Não grava custo.
+    Para adição/remoção, todo o efeito pertence à formulação."""
+    if not mes_inicial["itens"] or not mes_final["itens"]:
+        return None
+    base0=decimal_banco(mes_inicial["quantidade_base"])
+    base1=decimal_banco(mes_final["quantidade_base"])
+    if base0<=0 or base1<=0:
+        return None
+    antigos={i["material_codigo"]:i for i in mes_inicial["itens"]}
+    novos={i["material_codigo"]:i for i in mes_final["itens"]}
+    linhas=[]
+    with localcontext() as ctx:
+        ctx.prec=50
+        for codigo in sorted(antigos.keys() | novos.keys()):
+            a,b=antigos.get(codigo),novos.get(codigo)
+            q0=decimal_banco(a["quantidade"])/base0 if a else Decimal(0)
+            q1=decimal_banco(b["quantidade"])/base1 if b else Decimal(0)
+            p0=decimal_banco(a["custo_unitario"],opcional=True) if a else None
+            p1=decimal_banco(b["custo_unitario"],opcional=True) if b else None
+            preco=formulacao=None
+            motivo=("Incluído" if not a else "Removido" if not b else
+                    "Consumo alterado" if a["tipo_consumo"]!=b["tipo_consumo"] else "Comum")
+            estimado=any(i and i["situacao"]=="estimado" for i in (a,b))
+            if a and b and (a.get("unidade")!=b.get("unidade") or a.get("grupo")!=b.get("grupo")):
+                motivo="Cadastro incompatível"
+            elif a and b and p0 is not None and p1 is not None:
+                preco=q0*(p1-p0)
+                formulacao=(q1-q0)*p1
+            elif not a and p1 is not None:
+                preco,formulacao=Decimal(0),q1*p1
+            elif not b and p0 is not None:
+                preco,formulacao=Decimal(0),-q0*p0
+            total=None if preco is None or formulacao is None else preco+formulacao
+            linhas.append({
+                "codigo":codigo,"componente":(b or a)["componente"],
+                "unidade":(b or a)["unidade"],"q0":q0,"q1":q1,"p0":p0,"p1":p1,
+                "preco":preco,"formulacao":formulacao,"total":total,
+                "motivo":motivo,"estimado":estimado,
+            })
+        conhecidos=[i for i in linhas if i["total"] is not None]
+        completo=(len(conhecidos)==len(linhas)
+                  and mes_inicial["custo_unitario_pa"] is not None
+                  and mes_final["custo_unitario_pa"] is not None)
+        return {"linhas":sorted(linhas,key=lambda i:(i["total"] is None,
+                    -i["total"] if i["total"] is not None else Decimal(0),i["codigo"])),
+                "completo":completo,"estimado":any(i["estimado"] for i in linhas),
+                "preco":sum((i["preco"] for i in conhecidos),Decimal(0)) if completo else None,
+                "formulacao":sum((i["formulacao"] for i in conhecidos),Decimal(0)) if completo else None,
+                "total":sum((i["total"] for i in conhecidos),Decimal(0)) if completo else None}
+
+
+def mostrar_impactos_pa(r):
+    st.subheader("Impacto por componente")
+    if len(r["meses"])<2:
+        st.info("Selecione pelo menos dois meses para investigar a variação.")
+        return
+    # A comparação dos extremos é explícita; não mistura a soma de variações mensais.
+    m0,m1=r["meses"][0],r["meses"][-1]
+    st.caption(f"{mes_br(m0['mes'])} × {mes_br(m1['mes'])} · por {r['unidade_pa']} de PA")
+    if m0["mes_parcial"] or m1["mes_parcial"]:
+        st.warning("A comparação inclui um mês parcial.")
+    impacto=decompor_impacto_pa(m0,m1)
+    if impacto is None:
+        st.info("Não há formulação comparável nos dois extremos. Altere o período ou consulte a ficha atual.")
+        return
+    a,b,c=st.columns(3)
+    a.metric("Efeito dos preços",brl(impacto["preco"]))
+    b.metric("Efeito da formulação",brl(impacto["formulacao"]))
+    c.metric("Variação total por unidade",brl(impacto["total"]))
+    if not impacto["completo"]:
+        st.warning("Comparação incompleta. Os impactos conhecidos por componente não explicam "
+                   "a variação total do produto; os totais ficam indisponíveis.")
+    if impacto["estimado"]:
+        st.warning("Há custos ou consumos estimados nos meses comparados.")
+    linhas=[{"Código":i["codigo"],"Componente":i["componente"],"Unidade":i["unidade"],
+        "Qtd. inicial/PA":numero_br(i["q0"],6),"Qtd. final/PA":numero_br(i["q1"],6),
+        "Preço inicial":brl(i["p0"]),"Preço final":brl(i["p1"]),
+        "Efeito preço":brl(i["preco"]),"Efeito formulação":brl(i["formulacao"]),
+        "Impacto por PA":brl(i["total"]),
+        "Situação":("Sem comparação · " if i["total"] is None else "")+i["motivo"]+
+                   (" · Estimado" if i["estimado"] else "")} for i in impacto["linhas"]]
+    st.dataframe(linhas,width="stretch",hide_index=True)
+    pontos=[{"material":f"{i['codigo']} — {i['componente']}","impacto":float(i["total"]),
+              "valor":brl(i["total"])} for i in impacto["linhas"] if i["total"] is not None]
+    if pontos:
+        st.vega_lite_chart(spec={
+            "height":max(160,28*len(pontos)),"data":{"values":pontos},"mark":"bar",
+            "encoding":{"y":{"field":"material","type":"nominal","sort":[p["material"] for p in pontos],"title":None},
+                "x":{"field":"impacto","type":"quantitative","title":f"Impacto por {r['unidade_pa']} (R$)"},
+                "color":{"condition":[{"test":"datum.impacto > 0","value":"#b91c1c"},
+                    {"test":"datum.impacto < 0","value":"#15803d"}],"value":"#64748b"},
+                "tooltip":[{"field":"material","type":"nominal"},{"field":"valor","type":"nominal","title":"Impacto"}]}},
+            use_container_width=True)
+    st.caption("Efeito preço: quantidade inicial por unidade × mudança de custo unitário. "
+               "Efeito formulação: mudança de quantidade por unidade × custo final. "
+               "Inclusões e exclusões são atribuídas à formulação. Cálculo analítico a partir dos custos "
+               "retornados pelo banco; arredondamento somente na exibição. "
+               "Não representa impacto de vendas nem consumo efetivo.")
+
+
 def main():
-    st.title("💰 Custos dos produtos acabados")
+    st.title("💰 Custos e evolução de preços")
     try:
         cliente = conectar_supabase()
         user = cliente.auth.get_user().user
@@ -688,20 +1117,27 @@ def main():
             st.error("Entre no sistema para consultar custos de produtos.")
             return
         if cliente.rpc("eh_administrador").execute().data is not True:
-            st.warning("A consulta de custos de PA é restrita aos administradores.")
+            st.warning("A consulta de custos é restrita aos administradores.")
             return
-        opcoes = carregar_opcoes(cliente, str(user.id))
     except Exception as exc:
         print(f"Catálogo de custos: {type(exc).__name__}: {exc}", flush=True)
         st.error("Não foi possível consultar os produtos e permissões. Confira os logs e tente novamente.")
         return
 
+    area = st.radio("Área", ["Custo atual", "Evolução de custos", "Evolução dos materiais"],
+                    horizontal=True, label_visibility="collapsed", key="cpa_area")
+    if area == "Evolução dos materiais":
+        area_materiais(cliente)
+        return
+    try:
+        opcoes = carregar_opcoes(cliente, str(user.id))
+    except Exception as exc:
+        print(f"Catálogo de PA: {type(exc).__name__}: {exc}",flush=True)
+        st.error("Não foi possível carregar as fichas vigentes.")
+        return
     if not opcoes:
         st.info("Nenhum PA ativo com ficha técnica vigente está disponível.")
         return
-
-    area = st.radio("Área", ["Custo atual", "Evolução de custos"],
-                    horizontal=True, label_visibility="collapsed", key="cpa_area")
     escolha_atual = st.session_state.get("cpa_ficha")
     if escolha_atual is not None and escolha_atual not in opcoes:
         st.session_state.pop("cpa_ficha", None)
