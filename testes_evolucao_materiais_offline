@@ -1,0 +1,217 @@
+"""Testes de contrato, ranking, gráficos e decomposição, sem banco real."""
+from datetime import date
+from decimal import Decimal
+import copy
+import unittest
+from testes_evolucao_custos_offline import cp, NOV, DEZ, JAN, completo, item, mes_ficha, mes_sem_ficha
+
+def mensal(mes, custo=None, *, anterior=None, estimado=False, var=None, var_est=None,
+           parcial=False, grupo="020", fornecedor=1):
+    from datetime import timedelta
+    d = (mes-timedelta(days=1) if estimado else mes).isoformat()
+    e = {"movimento_id":10,"data_entrada":d,"quantidade":2,"custo_unitario":custo,
+         "fornecedor_id":fornecedor if grupo!="180" else None,
+         "recebimento_id":5 if grupo!="180" else None,"documento":"NF 5" if grupo!="180" else None,
+         "ordem_producao_id":8 if grupo=="180" else None}
+    return {"mes":mes.isoformat(),"data_limite":(cp.mes_seguinte(mes)-timedelta(days=1)).isoformat(),
+            "mes_parcial":parcial,"custo_unitario":custo,"origem":None if custo is None else
+            "ultimo_custo_anterior" if estimado else "media_ponderada_mes",
+            "situacao":"sem_historico" if custo is None else "estimado" if estimado else "disponivel",
+            "quantidade_entrada_mes":0 if custo is None or estimado else 2,
+            "total_entradas_mes":0 if custo is None or estimado else 1,
+            "ultima_data_entrada":None if custo is None else d,
+            "variacao_percentual":var,"variacao_estimada":var_est,
+            "entradas_consideradas":[] if custo is None else [e]}
+
+def material(codigo,meses,v=None,grupo="020"):
+    return {"codigo":codigo,"descricao":codigo,"grupo":grupo,"unidade":"kg",
+        "ativo":True,"controla_estoque":True,"meses":meses,"variacao_periodo_percentual":v}
+
+def resposta(mats,grupo="020",inicio=NOV,fim=DEZ,fornecedor=None):
+    return {"grupo":grupo,"fornecedor_id":fornecedor,"mes_inicio":inicio.isoformat(),
+            "mes_fim":fim.isoformat(),"criterio":"media_ponderada_entradas_mes_ou_ultima_anterior",
+            "timezone":"America/Sao_Paulo","materiais":mats,
+            "fornecedores":[{"id":1,"nome":"Fornecedor teste"}] if grupo!="180" else []}
+
+def padrao():
+    return material("20010",[mensal(NOV,10),mensal(DEZ,12,var=20,var_est=False,parcial=True)],20)
+
+class TestesMateriais(unittest.TestCase):
+    def test_contrato_observado(self):
+        r=resposta([padrao()])
+        self.assertIs(cp.validar_historico_materiais(r,"020",NOV,DEZ),r)
+
+    def test_sem_historico(self):
+        r=resposta([material("20010",[mensal(NOV),mensal(DEZ)])])
+        cp.validar_historico_materiais(r,"020",NOV,DEZ)
+        self.assertEqual(cp.graficos_material(r["materiais"][0]["meses"],"kg"),(None,None))
+
+    def test_estimativa(self):
+        m=material("20010",[mensal(NOV,10),mensal(DEZ,12,estimado=True,var=20,var_est=True)],20)
+        cp.validar_historico_materiais(resposta([m]),"020",NOV,DEZ)
+        self.assertEqual(cp.tabela_ranking_materiais([m],False)[0]["Variação do período"],"—")
+        self.assertEqual(cp.tabela_ranking_materiais([m],True)[0]["Variação do período"],"+20,00%")
+
+    def test_estimativa_nao_sinalizada(self):
+        m=material("20010",[mensal(NOV,10),mensal(DEZ,12,estimado=True,var=20,var_est=False)],20)
+        with self.assertRaises(ValueError):
+            cp.validar_historico_materiais(resposta([m]),"020",NOV,DEZ)
+
+    def test_fornecedor(self):
+        r=resposta([padrao()],fornecedor=1)
+        cp.validar_historico_materiais(r,"020",NOV,DEZ,1)
+        r["materiais"][0]["meses"][1]["entradas_consideradas"][0]["fornecedor_id"]=2
+        with self.assertRaises(ValueError):
+            cp.validar_historico_materiais(r,"020",NOV,DEZ,1)
+
+    def test_pi_origem(self):
+        m=material("180000",[mensal(NOV,grupo="180"),mensal(DEZ,34.53,grupo="180")],grupo="180")
+        r=resposta([m],grupo="180")
+        cp.validar_historico_materiais(r,"180",NOV,DEZ)
+        self.assertEqual(cp.tabela_entradas_material(m["meses"][1],{})[0]["OP"],8)
+        m["meses"][1]["entradas_consideradas"][0]["ordem_producao_id"]=None
+        with self.assertRaises(ValueError):
+            cp.validar_historico_materiais(r,"180",NOV,DEZ)
+
+    def test_data_futura(self):
+        m=padrao()
+        m["meses"][1]["entradas_consideradas"][0]["data_entrada"]="2027-01-01"
+        with self.assertRaises(ValueError):
+            cp.validar_historico_materiais(resposta([m]),"020",NOV,DEZ)
+
+    def test_sem_salto_na_variacao_mensal(self):
+        m=material("20010",[mensal(NOV,10),mensal(DEZ),mensal(JAN,12)],20)
+        cp.validar_historico_materiais(resposta([m],fim=JAN),"020",NOV,JAN)
+        linha,barras=cp.graficos_material(m["meses"],"kg")
+        pontos=linha["data"]["values"]
+        self.assertNotEqual(pontos[0]["segmento"],pontos[1]["segmento"])
+        self.assertIsNone(barras)
+
+    def test_zero_legitimo(self):
+        m=material("20010",[mensal(NOV,0),mensal(DEZ,12)])
+        cp.validar_historico_materiais(resposta([m]),"020",NOV,DEZ)
+        self.assertEqual(cp.graficos_material(m["meses"],"kg")[0]["data"]["values"][0]["custo"],0)
+
+    def test_variacao_periodo_ausente(self):
+        m=padrao()
+        m["variacao_periodo_percentual"]=None
+        with self.assertRaises(ValueError):
+            cp.validar_historico_materiais(resposta([m]),"020",NOV,DEZ)
+
+    def test_grupo_errado(self):
+        with self.assertRaises(ValueError):
+            cp.validar_historico_materiais(resposta([padrao()],grupo="010"),"010",NOV,DEZ)
+
+    def test_ranking_numerico(self):
+        m=padrao()
+        x=material("20011",[mensal(NOV,10),mensal(DEZ,9,var=-10,var_est=False)],-10)
+        y=material("20012",[mensal(NOV,10),mensal(DEZ,11,var=10,var_est=False)],10)
+        z=material("20013",[mensal(NOV),mensal(DEZ)])
+        mats=[y,z,x,m]
+        self.assertEqual([k["codigo"] for k in cp.classificar_materiais(mats,"Maiores aumentos",False)],
+                         ["20010","20012","20011","20013"])
+        self.assertEqual(cp.classificar_materiais(mats,"Maiores reduções",False)[0]["codigo"],"20011")
+
+    def test_registro_invalido_nao_oculta(self):
+        m=padrao()
+        a=m["meses"][1]
+        a.update(custo_unitario=None,origem=None,situacao="entrada_mes_invalida",
+            quantidade_entrada_mes=None,variacao_percentual=None,variacao_estimada=None)
+        a["entradas_consideradas"][0]["custo_unitario"]="NaN"
+        m["variacao_periodo_percentual"]=None
+        cp.validar_historico_materiais(resposta([m]),"020",NOV,DEZ)
+        self.assertEqual(cp.tabela_entradas_material(a,{1:"Teste"})[0]["Custo unitário"],"Inválido")
+
+    def test_rastreabilidade_contagem(self):
+        m=padrao()
+        m["meses"][1]["entradas_consideradas"]=[]
+        with self.assertRaises(ValueError):
+            cp.validar_historico_materiais(resposta([m]),"020",NOV,DEZ)
+
+    def test_marcador_parcial_e_grafico(self):
+        linha,barras=cp.graficos_material(padrao()["meses"],"kg")
+        self.assertEqual(linha["data"]["values"][-1]["marcador"],"Mês parcial")
+        self.assertEqual(barras["data"]["values"][0]["variacao"],20)
+
+
+def comp(codigo,mes,q,p,estimado=False):
+    return item(codigo,mes,quantidade=q,custo_unitario=p,subtotal=None if p is None else
+                Decimal(str(q))*Decimal(str(p)),situacao="sem_historico" if p is None else
+                "estimado" if estimado else "disponivel",origem=None if p is None else
+                "ultimo_custo_anterior" if estimado else "media_ponderada_mes")
+
+def ficha(mes,itens,base=1):
+    total=sum((i["subtotal"] for i in itens if i["subtotal"] is not None),Decimal(0))
+    completo_=all(i["subtotal"] is not None for i in itens)
+    r=mes_ficha(mes,itens=itens,total=total if completo_ else None,parcial=total,
+                estimados=sum(i["situacao"]=="estimado" for i in itens))
+    r["quantidade_base"]=base
+    r["custo_unitario_pa"]=total/Decimal(str(base)) if completo_ else None
+    return r
+
+class TestesImpacto(unittest.TestCase):
+    def test_preco_mesma_formula(self):
+        r=cp.decompor_impacto_pa(ficha(NOV,[comp("20010",NOV,.16,28)]),
+                                ficha(DEZ,[comp("20010",DEZ,.16,34)]))
+        self.assertEqual(r["preco"],Decimal(".96"))
+        self.assertEqual(r["formulacao"],0)
+        self.assertEqual(r["total"],Decimal(".96"))
+
+    def test_preco_e_formula(self):
+        r=cp.decompor_impacto_pa(ficha(NOV,[comp("20010",NOV,.15,28)]),
+                                ficha(DEZ,[comp("20010",DEZ,.16,34)]))
+        self.assertEqual(r["preco"],Decimal(".90"))
+        self.assertEqual(r["formulacao"],Decimal(".34"))
+        self.assertEqual(r["total"],Decimal("1.24"))
+
+    def test_base_normalizada(self):
+        r=cp.decompor_impacto_pa(ficha(NOV,[comp("20010",NOV,.3,28)],2),
+                                ficha(DEZ,[comp("20010",DEZ,.6,28)],4))
+        self.assertEqual(r["total"],0)
+
+    def test_inclusao_remocao(self):
+        r=cp.decompor_impacto_pa(ficha(NOV,[comp("20010",NOV,1,5)]),
+                                ficha(DEZ,[comp("180000",DEZ,1,7)]))
+        self.assertEqual(r["preco"],0)
+        self.assertEqual(r["formulacao"],2)
+        self.assertEqual({i["motivo"] for i in r["linhas"]},{"Incluído","Removido"})
+
+    def test_incompleto_nao_totaliza(self):
+        r=cp.decompor_impacto_pa(ficha(NOV,[comp("20010",NOV,.16,None),comp("180000",NOV,.18,30)]),
+                                ficha(DEZ,[comp("20010",DEZ,.16,None),comp("180000",DEZ,.18,35)]))
+        self.assertFalse(r["completo"])
+        self.assertIsNone(r["total"])
+        self.assertEqual(r["linhas"][0]["total"],Decimal(".90"))
+        self.assertIsNone(r["linhas"][1]["total"])
+
+    def test_sem_vigencia(self):
+        self.assertIsNone(cp.decompor_impacto_pa(mes_sem_ficha(NOV),completo(DEZ,12)))
+
+    def test_estimativas(self):
+        r=cp.decompor_impacto_pa(ficha(NOV,[comp("20010",NOV,1,28,True)]),
+                                ficha(DEZ,[comp("20010",DEZ,1,34)]))
+        self.assertTrue(r["completo"])
+        self.assertTrue(r["estimado"])
+
+    def test_mudanca_unidade_bloqueia(self):
+        a=ficha(NOV,[comp("20010",NOV,1,28)])
+        b=ficha(DEZ,[comp("20010",DEZ,1,34)])
+        b["itens"][0]["unidade"]="un"
+        r=cp.decompor_impacto_pa(a,b)
+        self.assertFalse(r["completo"])
+        self.assertIsNone(r["total"])
+
+    def test_impacto_negativo(self):
+        r=cp.decompor_impacto_pa(ficha(NOV,[comp("20010",NOV,1,28)]),
+                                ficha(DEZ,[comp("20010",DEZ,1,20)]))
+        self.assertEqual(r["total"],-8)
+
+    def test_reconciliacao_multicomponentes(self):
+        a=ficha(NOV,[comp("20010",NOV,.15,28),comp("180000",NOV,.18,32)])
+        b=ficha(DEZ,[comp("20010",DEZ,.16,34),comp("180000",DEZ,.18,35)])
+        r=cp.decompor_impacto_pa(a,b)
+        self.assertEqual(r["total"],b["custo_unitario_pa"]-a["custo_unitario_pa"])
+        self.assertEqual(r["preco"]+r["formulacao"],r["total"])
+
+if __name__=="__main__":
+    unittest.main(verbosity=2)
